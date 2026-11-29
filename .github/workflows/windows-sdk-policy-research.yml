@@ -1,0 +1,157 @@
+name: One-shot Windows SDK account policy probe
+on:
+  push:
+    branches: [research/windows-sdk-policy-probe-20261129]
+    paths: ['.github/workflows/windows-sdk-policy-research.yml']
+permissions: {}
+jobs:
+  native-sdk:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - name: Compile and run read-only Microsoft SDK probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "OS=$([Environment]::OSVersion.Version) Arch=$([Runtime.InteropServices.RuntimeInformation]::OSArchitecture)"
+          $p = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+          Write-Host "Administrator=$($p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
+          Set-Location $env:RUNNER_TEMP
+          @'
+          /*
+           * Read-only Microsoft Windows SDK qualification probe, not a collector.
+           *
+           * References:
+           * Microsoft NTSecAPI.h (WinSDK header blob bc652987be01ca6ff189fe0da858f8ddecc46af6).
+           * https://learn.microsoft.com/en-us/windows/win32/secmgmt/managing-policy-information
+           * https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsaqueryinformationpolicy
+           * https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw
+           *
+           * Build in an x64 Native Tools Command Prompt:
+           *   cl /nologo /W4 /WX /TC sdk_policy_probe.c advapi32.lib
+           *
+           * No policy mutations, no account/domain identifiers or policy values printed.
+           * Export detection does not call undocumented routines or establish their ABI.
+           */
+          #define WIN32_LEAN_AND_MEAN
+          #include <windows.h>
+          #include <ntsecapi.h>
+          #include <stddef.h>
+          #include <stdio.h>
+          
+          typedef char check_complexity_mask[(DOMAIN_PASSWORD_COMPLEX == 0x1L) ? 1 : -1];
+          typedef char check_reversible_mask[(DOMAIN_PASSWORD_STORE_CLEARTEXT == 0x10L) ? 1 : -1];
+          typedef char check_properties_offset[(offsetof(DOMAIN_PASSWORD_INFORMATION, PasswordProperties) == 4) ? 1 : -1];
+          typedef char check_password_info_size[(sizeof(DOMAIN_PASSWORD_INFORMATION) == 24) ? 1 : -1];
+          
+          static int report_status(const char *op, NTSTATUS status)
+          {
+              if (status == 0) {
+                  return 0;
+              }
+              fprintf(stderr, "%s: ntstatus=0x%08lX win32=%lu\n",
+                      op, (unsigned long)status,
+                      (unsigned long)LsaNtStatusToWinError(status));
+              return 1;
+          }
+          
+          static int check_local_account_domain(void)
+          {
+              LSA_OBJECT_ATTRIBUTES attrs = {0};
+              LSA_HANDLE policy = NULL;
+              PPOLICY_ACCOUNT_DOMAIN_INFO info = NULL;
+              NTSTATUS status;
+              int failed = 0;
+          
+              attrs.Length = (ULONG)sizeof(attrs);
+              status = LsaOpenPolicy(NULL, &attrs, POLICY_VIEW_LOCAL_INFORMATION, &policy);
+              if (report_status("LsaOpenPolicy", status)) {
+                  return 1;
+              }
+              if (policy == NULL) {
+                  fputs("LsaOpenPolicy: null handle\n", stderr);
+                  return 1;
+              }
+              status = LsaQueryInformationPolicy(policy, PolicyAccountDomainInformation,
+                                                 (PVOID *)&info);
+              if (report_status("LsaQueryInformationPolicy", status)) {
+                  failed = 1;
+              } else if (info == NULL || info->DomainSid == NULL ||
+                         !IsValidSid(info->DomainSid)) {
+                  fputs("PolicyAccountDomainInformation: invalid account-domain SID\n", stderr);
+                  failed = 1;
+              } else {
+                  puts("PolicyAccountDomainInformation: valid SID (not disclosed)");
+              }
+              if (info != NULL && report_status("LsaFreeMemory", LsaFreeMemory(info))) {
+                  failed = 1;
+              }
+              if (report_status("LsaClose", LsaClose(policy))) {
+                  failed = 1;
+              }
+              return failed;
+          }
+          
+          static int check_exports(const wchar_t *dll_name, const char *label,
+                                   const char *const *names, size_t count)
+          {
+              HMODULE module;
+              size_t i;
+              int failed = 0;
+              module = LoadLibraryExW(dll_name, NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+              if (module == NULL) {
+                  fprintf(stderr, "%s: LoadLibraryExW win32=%lu\n", label,
+                          (unsigned long)GetLastError());
+                  return 1;
+              }
+              for (i = 0; i < count; ++i) {
+                  FARPROC entry = GetProcAddress(module, names[i]);
+                  if (entry != NULL) {
+                      printf("%s!%s: present (not called)\n", label, names[i]);
+                  } else {
+                      fprintf(stderr, "%s!%s: unavailable win32=%lu\n", label,
+                              names[i], (unsigned long)GetLastError());
+                      failed = 1;
+                  }
+              }
+              if (!FreeLibrary(module)) {
+                  fprintf(stderr, "%s: FreeLibrary win32=%lu\n", label,
+                          (unsigned long)GetLastError());
+                  failed = 1;
+              }
+              return failed;
+          }
+          
+          int main(void)
+          {
+              static const char *const sam_exports[] = {
+                  "SamConnect", "SamOpenDomain", "SamQueryInformationDomain",
+                  "SamFreeMemory", "SamCloseHandle"
+              };
+              static const char *const lsa_exports[] = {"LsaQuerySecurityObject"};
+              int failed = 0;
+          
+              puts("NTSecAPI.h password structure size, offset and flag checks: passed at compile time");
+              failed |= check_local_account_domain();
+              failed |= check_exports(L"samlib.dll", "samlib.dll", sam_exports,
+                                      sizeof(sam_exports) / sizeof(sam_exports[0]));
+              failed |= check_exports(L"advapi32.dll", "advapi32.dll", lsa_exports,
+                                      sizeof(lsa_exports) / sizeof(lsa_exports[0]));
+              return failed ? 1 : 0;
+          }
+          '@ | Set-Content -Encoding ascii sdk_policy_probe.c
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'No MSVC SDK toolchain' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          @"
+          @echo off
+          call "$vcvars"
+          if errorlevel 1 exit /b 1
+          cl /nologo /W4 /WX /TC sdk_policy_probe.c advapi32.lib
+          if errorlevel 1 exit /b 1
+          sdk_policy_probe.exe
+          exit /b %ERRORLEVEL%
+          "@ | Set-Content -Encoding ascii build-probe.cmd
+          & cmd.exe /d /c build-probe.cmd
+          if ($LASTEXITCODE -ne 0) { throw "SDK probe failed: $LASTEXITCODE" }
