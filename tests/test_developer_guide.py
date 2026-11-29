@@ -91,6 +91,44 @@ class DeveloperGuideTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Orphan'):
             model(self.mappings, proposal)
 
+    def test_windows_implementation_notes_render_with_dated_exclusions(self):
+        page = self.docs['developer-guide-windows-pilot.md']
+        file_notes = page.split('## windows.file\n', 1)[1].split('\n## ', 1)[0]
+        registry_notes = page.split('## windows.registry\n', 1)[1].split('\n## ', 1)[0]
+        self.assertIn('### Scanner implementation notes', file_notes)
+        self.assertIn('Dated Windows 11 exclusion example', file_notes)
+        self.assertIn('2026-11-29', file_notes)
+        self.assertIn('Reconfirm the list for each schema release', file_notes)
+        self.assertEqual(sum(line.startswith('| ') and '`' in line
+                             for line in file_notes.split('Exact directory relative to root', 1)[1]
+                             .split('\n\n', 1)[0].splitlines()), 21)
+        self.assertIn('### Scanner implementation notes', registry_notes)
+        self.assertIn('no default Registry exclusions', registry_notes)
+
+    def test_windows_exclusion_example_requires_valid_provenance_and_unique_paths(self):
+        for mutation in (
+            {'verified_on': '2026-02-30'},
+            {'scanner_revision': 'main'},
+            {'evidence_url': ''},
+            {'directories': {}},
+            {'directories': {'Windows known folder': ['CSC', 'csc']}},
+        ):
+            proposal = deepcopy(self.proposal)
+            entry = proposal['capabilities']['windows.file']['implementation_notes']['exclusion_example']
+            entry.update(mutation)
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                model(self.mappings, proposal)
+
+    def test_ntuser_guide_links_object_and_item_acquisition_sources(self):
+        windows = self.docs['developer-guide-windows-pilot.md']
+        ntuser = windows.split('## windows.ntuser\n', 1)[1].split('\n## ', 1)[0]
+        self.assertIn('scanner-windows-ntuser.md#historical-scanner-implementation-evidence-not-adopted', ntuser)
+        reference = self.docs['scanner-windows-ntuser.md']
+        for section in ('#ntuser-test', '#ntuser-object', '#ntuserbehaviors', '#ntuser-state', '#ntuser-item'):
+            self.assertIn(section, reference)
+        self.assertIn('HKEY_USERS by SID', reference)
+        self.assertIn('item_creation modes', reference)
+
     def test_authored_and_collected_file_names_remain_distinct(self):
         record = next(r for r in model(self.mappings, self.proposal) if r['name'] == 'unix.file')
         self.assertEqual(set(record['selectors']), {'filepath', 'path', 'filename'})

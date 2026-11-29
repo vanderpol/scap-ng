@@ -275,6 +275,49 @@ Closed Object overlay: [native-selector.schema.json](../../schema/native-selecto
 | type | type | string | none separately recorded | directory, char, disk, pipe, remote, unknown |
 | version | version | version | none separately recorded | — |
 
+### Scanner implementation notes
+
+- Use native local-volume discovery and exact handle-based lookup for literal selectors. Resolve each path component using the containing directory’s effective case sensitivity, verify the opened object’s identity, and preserve its observed spelling. Evaluate regexes as authored, including their flags.
+- Group only compatible walks. Match each Test’s selectors and Filters independently and retain its own evidence, limits, and receipt. Read content or expensive metadata only when demanded. The RI’s Windows file, text, XML, and hash adapters can use admitted file handles from the same filesystem acquisition infrastructure.
+- After a directory access denial, continue with reachable siblings and later roots. Record any unapproved gap as incomplete coverage. The RI skips an exact approved directory only when discovery encounters an access denial there. An explicit target keeps its native access result. Record the reduced scope and keep full host-local paths in opt-in diagnostics.
+- For a whole-drive certificate absence check, the filename regex `(?i)[.](pfx|p12)$` selects both extensions. Reuse compatible discovery while preserving each Test’s population. A confirmed match can establish failure with partial coverage if unseen evidence cannot reverse it.
+- Regression checks should cover mixed per-directory case, observed spelling, exact and pattern paths, direct targeting of a listed directory, unexpected denial with a reachable sibling, cancellation, and matching Items and receipts between shared and independent acquisition.
+- Run each positive source or native fixture with both a standard and an elevated token. Record the Test ID, result reason, privilege, and exact scanner and schema pins. Require TRUE when the fixture evidence is present and fully reachable; keep permission-limited UNKNOWN as a separate regression expectation.
+- The OVAL Windows file Definition `oval:org.mitre.oval.test:def:140` was TRUE with an elevated token and UNKNOWN with a standard token on RI `dc80ad93`. The standard-token UNKNOWN Tests were `oval:org.mitre.oval.test:tst:1255` (limited recursion depth) and `oval:org.mitre.oval.test:tst:713` (unlimited depth), both from denied child directories. [Elevated qualification](https://github.com/vanderpol/scap-ng-ri/issues/313#issuecomment-7255921020)
+
+#### Dated Windows 11 exclusion example
+
+**RI discovery policy example.** The listed subtrees narrow coverage for this RI configuration.
+
+Observed on **2026-11-29** with SCAP-NG **0.4.1** and RI `dc80ad937467cd0e97225947e79d404e3efbd7d4`. Windows 11; edition and build were not captured in the replay. [Elevated qualification evidence](https://github.com/vanderpol/scap-ng-ri/issues/313#issuecomment-7255921020).
+
+| Root | Exact directory relative to root |
+| --- | --- |
+| Program Files known folder | `Windows Defender Advanced Threat Protection\Classification\Configuration` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\Cache` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\Cyber` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\DataCollection` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\DataScan\Classification` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\DLP` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\Downloads` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\ImageCache` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\Platform` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\SenseCM` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\SenseNDR` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\Task` |
+| ProgramData known folder | `Microsoft\Windows Defender Advanced Threat Protection\Temp\PSScriptOutputs` |
+| ProgramData known folder | `Microsoft\Windows\CapabilityAccessManager` |
+| ProgramData known folder | `Microsoft\Windows\SystemData` |
+| Windows known folder | `CSC` |
+| Windows known folder | `ServiceProfiles\LocalService\AppData\Local\Microsoft\Ngc` |
+| Windows known folder | `System32\config\BFS` |
+| Windows known folder | `System32\LogFiles\WMI\RtBackup` |
+| Windows known folder | `System32\WebThreatDefSvc` |
+| Windows system-volume root | `System Volume Information` |
+
+Reconfirm the list for each schema release. Record the Windows edition and build, exact schema and scanner revisions, and reported scope. Check elevated discovery, direct targeting, and an unexpected denial followed by a reachable sibling.
+
+
 [Semantic contract research — recommendations only](developer-contract-research-windows.md#windowsfile). Native requirements, legacy observations and proposed regression expectations remain separate.
 
 ### Recorded semantic rules
@@ -472,6 +515,11 @@ Closed Object overlay: [native-selector.schema.json](../../schema/native-selecto
 | username | username | string | none separately recorded | — |
 | value | value | string, boolean, integer, float, binary, version, ipv4, ipv6, rpm_evr, debian_evr, fileset_revision, ios_version | none separately recorded | — |
 
+### Scanner implementation notes
+
+- Use `windows.ntuser` when policy applies to per-user Registry settings across eligible cached profiles. The key is relative to each profile hive. Use `every_ntuser` when the evaluator must see a profile even if the requested key or value is absent; `include_default` controls the Default profile separately.
+- The native mapping defines selector and Item shape. The [generated NTUSER implementation reference](scanner-windows-ntuser.md#historical-scanner-implementation-evidence-not-adopted) cross-references pinned OVAL 5.12.3 for profile discovery, loaded and unloaded hives, value acquisition, and the checks needed for consistent results.
+
 ### Recorded semantic rules
 
 - `windows.ntuser.filter_state_capability`: Every Set filter State reference must resolve to capability windows.ntuser.
@@ -607,6 +655,17 @@ Closed Object overlay: [native-selector.schema.json](../../schema/native-selecto
 
 Illustrative schema fixture only; no host collection or scanner conformance is asserted.
 
+
+### Scanner implementation notes
+
+- Use the canonical hive enum and native case-insensitive key and value-name lookup. Preserve the observed spelling in evidence. Apply authored regex flags and Require comparisons to the appropriate evidence fields.
+- A null name selects the key, while an empty string selects the unnamed default value. Keep a missing value distinct from an existing empty value. Query key existence without reading value data, and acquire only the value names, types, or data demanded by the Test.
+- Use direct lookup for exact keys and exact value names. With a key regex, query an exact value name only after its key matches. A portable anchored regex such as `^SOFTWARE\\Microsoft\\.*$` can start at the proven complete prefix `SOFTWARE\Microsoft`. An unanchored expression such as `Microsoft` cannot prove that start. Apply the original regex even after pruning.
+- Keep the effective hive and acquisition authority explicit. WOW64 view is acquired under scanner policy; the legacy windows_view field has no native selector. Preserve view and security context through dispatch and evidence handling.
+- A denied key is an acquisition gap. Continue enumeration through accessible siblings and distinguish denied, missing, unsupported, and changed data. Use read-only native Registry APIs and keep sensitive value data subject to evidence redaction.
+- The RI has no default Registry exclusions as of 2026-11-29. Shared traversal across different compatible Registry selectors is planned in [RI issue #314](https://github.com/vanderpol/scap-ng-ri/issues/314). Match hive identity, view, starting key, traversal scope, and security context before sharing enumeration or value reads.
+- Regression checks should cover case and spelling, key-only versus default and empty values, anchored and unanchored regex parity, denied branches with reachable siblings, view isolation, mutation, and cancellation. Run source and native positive fixtures under both tokens. Record any permission-limited UNKNOWN by Test ID and confirm the elevated result against the expected TRUE only when fixture evidence and scope are established.
+- Original OVAL Registry Definition `oval:org.mitre.oval.test:def:38` was UNKNOWN under both standard and elevated tokens on RI `dc80ad93`. Tests `oval:org.mitre.oval.test:tst:1040` and `oval:org.mitre.oval.test:tst:1080` reported permission denied in both runs. HKCU Test `oval:navy.navwar.niwcatlantic.scc.test:tst:3010` reported unsupported acquisition in both runs. The standard-token anchored preview cleared the two permission-limited results and retained HKCU UNKNOWN. [RI Registry qualification](https://github.com/vanderpol/scap-ng-ri/issues/314)
 
 [Semantic contract research — recommendations only](developer-contract-research-windows.md#windowsregistry). Native requirements, legacy observations and proposed regression expectations remain separate.
 

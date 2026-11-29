@@ -23,19 +23,24 @@
   },
   "scanner_observations": [
     {
+      "id": "oval_reading_order",
+      "source_node": "ntuser_test",
+      "summary": "Read the OVAL 5.12.3 [test](https://oval-community-guidelines.readthedocs.io/en/latest/oval-schema-documentation/windows-definitions-schema.html#ntuser-test), [Object](https://oval-community-guidelines.readthedocs.io/en/latest/oval-schema-documentation/windows-definitions-schema.html#ntuser-object), and [behaviors](https://oval-community-guidelines.readthedocs.io/en/latest/oval-schema-documentation/windows-definitions-schema.html#ntuserbehaviors) for selection and Item creation. The Test explicitly refers implementers to [ntuser_item](https://oval-community-guidelines.readthedocs.io/en/latest/oval-schema-documentation/windows-system-characteristics-schema.html#ntuser-item) for profile discovery and collection methods. Use the [State](https://oval-community-guidelines.readthedocs.io/en/latest/oval-schema-documentation/windows-definitions-schema.html#ntuser-state) to cross-check field meaning."
+    },
+    {
       "id": "profile_discovery",
       "source_node": "ntuser_item",
-      "summary": "The legacy scanner profile-discovery recipe starts from the Windows ProfileList registry key and ProfileImagePath, with SID-pattern screening for human profiles. Verify profile and service-account exclusions before adopting."
+      "summary": "Start the compatibility comparison from ProfileList under HKLM and resolve each admitted profile’s ProfileImagePath. OVAL describes screening for local and domain user SIDs and omitting service identities. Qualify treatment of missing or stale profile entries, duplicate paths, and identities outside the source SID patterns before claiming complete profile coverage."
     },
     {
       "id": "loaded_hives",
       "source_node": "ntuser_item",
-      "summary": "Loaded profiles can be observed under HKEY_USERS by SID; unloaded profiles may require reading their NTUSER.DAT files. These access paths need equivalent item identity and error handling."
+      "summary": "OVAL recommends using HKEY_USERS by SID for a loaded user hive and NTUSER.DAT for an unloaded profile. Verify that both acquisition paths identify the same profile and produce equivalent Items. Exercise a logon or logoff during the scan so a profile changing acquisition paths cannot silently disappear or appear twice. A loaded hive is an observation; corroborate interactive logon when the policy needs it."
     },
     {
       "id": "safe_hive_access",
       "source_node": "ntuser_item",
-      "summary": "Avoid operations that lock an original unloaded NTUSER.DAT and interfere with later interactive logon. Choose a safe read strategy and test concurrent profile activity."
+      "summary": "Qualify a read-only strategy for unloaded hives against concurrent logon. Loading an original NTUSER.DAT from its live profile directory can lock it and interfere with logon. Record unavailable, unreadable, corrupt, or changing hives as acquisition gaps and preserve the reachable profile results."
     },
     {
       "id": "native_selection",
@@ -50,7 +55,12 @@
     {
       "id": "types_and_time",
       "source_node": "ntuser_item",
-      "summary": "Legacy Windows FILETIME, profile age rounding, registry type conversions and multi-string value cardinality require explicit native tests before implementation qualification."
+      "summary": "Qualify FILETIME units and profile age rounding against the source: the logon age and hive modification age use different rounding rules. Verify timestamp scope; [RegQueryInfoKeyW](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regqueryinfokeyw) reports a key-level timestamp and does not establish the write time of one named value. Include unexpanded strings, numeric widths, binary encoding, and multiple REG_MULTI_SZ values in native evidence comparisons."
+    },
+    {
+      "id": "qualification_matrix",
+      "source_node": "ntuser_object",
+      "summary": "Test loaded and unloaded copies of equivalent fixture values, missing and denied profile hives, Default inclusion and exclusion, both item_creation modes, null/empty/named values, exact and regex selectors, and a domain account with unavailable controller evidence. Run under standard and elevated tokens and compare Item identities, field status, cardinality, coverage, and verdicts. Document the intended profile population before comparing implementations."
     }
   ]
 }

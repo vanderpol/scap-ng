@@ -1,4 +1,5 @@
 """Shared author/scanner documentation projection; never a semantic validator."""
+from datetime import date
 import json
 from pathlib import Path
 import re
@@ -65,7 +66,7 @@ def contract_sections(record, lineage):
             'legacy': {'disposition': 'legacy_candidate',
                        'audit_nodes': {key: value for key, value in sorted(lineage['nodes'].items())
                                        if key.startswith(record['name'] + '/')},
-                       'status': 'reviewed_source_inventory' if record['annotation'] or record.get('research') else 'not_reviewed_in_this_model'},
+                       'status': 'reviewed_source_inventory' if record['annotation'].get('properties') or record.get('research') else 'not_reviewed_in_this_model'},
             'boundary': 'Legacy documentation does not add native requirements.'},
         'documentation_status': 'partially_documented',
         'runtime_qualification': 'not_established',
@@ -84,6 +85,34 @@ def pointer(document, fragment):
             raise ValueError('Invalid JSON pointer array index')
         document = document[int(token)] if isinstance(document, list) else document[token]
     return document
+
+
+def validate_implementation_notes(name, notes):
+    def has_text(value):
+        return isinstance(value, str) and bool(value.strip()) and '\n' not in value and '\r' not in value
+
+    guidance = notes.get('guidance')
+    if not isinstance(guidance, list) or not guidance or not all(map(has_text, guidance)):
+        raise ValueError(f'{name}: implementation guidance requires nonempty paragraphs')
+    if 'exclusion_example' not in notes:
+        return
+    example = notes['exclusion_example']
+    fields = ('verified_on', 'scanner_revision', 'schema_version', 'evidence_url', 'windows_build')
+    if not all(has_text(example.get(field)) for field in fields):
+        raise ValueError(f'{name}: exclusion example requires dated source evidence')
+    if (not re.fullmatch(r'\d{4}-\d{2}-\d{2}', example['verified_on'])
+            or not re.fullmatch(r'[0-9a-f]{40}', example['scanner_revision'])
+            or not example['evidence_url'].startswith('https://')):
+        raise ValueError(f'{name}: invalid exclusion example provenance')
+    date.fromisoformat(example['verified_on'])
+    directories = example.get('directories')
+    if not isinstance(directories, dict) or not directories:
+        raise ValueError(f'{name}: exclusion example requires directory groups')
+    for root, paths in directories.items():
+        if not has_text(root) or not isinstance(paths, list) or not paths or not all(map(has_text, paths)):
+            raise ValueError(f'{name}: invalid exclusion directory group')
+        if len({path.casefold() for path in paths}) != len(paths):
+            raise ValueError(f'{name}: duplicate exclusion paths in {root}')
 
 
 def model(mappings, proposal):
@@ -107,6 +136,8 @@ def model(mappings, proposal):
         platform = name.split('.')[0]
         if annotation and annotation.get('platform') != platform:
             raise ValueError(f'{name}: annotation platform mismatch')
+        if 'implementation_notes' in annotation:
+            validate_implementation_notes(name, annotation['implementation_notes'])
         selectors = native.get('selector_map', {})
         parameters = native.get('collection_parameters', {})
         properties = annotation.get('properties', {})
@@ -222,7 +253,7 @@ def render(version, mappings, proposal, frontmatter, table):
                       ', '.join(native.get('state_field_datatypes', {}).get(field, [])) or 'none separately recorded',
                       ', '.join(map(str, native.get('state_value_enums', {}).get(field, []))) or '—')
                      for field in record['fields']])]
-            if annotation:
+            if properties:
                 lines += ['\n### Reviewed pilot notes\n\n', table(
                     ['Object field', 'Known scanner contract', 'Pending research', 'Mapping pointer(s)', 'Legacy source node(s)'],
                     [(field, value['x-scap-ng-scanner']['known_contract'],
@@ -235,6 +266,25 @@ def render(version, mappings, proposal, frontmatter, table):
                 example = ROOT / 'docs/developer-guide/examples' / (name + '.json')
                 lines += ['### Structural example\n\n', '```json\n' + example.read_text(encoding='utf-8') + '```\n\n',
                           'Illustrative schema fixture only; no host collection or scanner conformance is asserted.\n\n']
+            notes = annotation.get('implementation_notes')
+            if notes:
+                lines += ['\n### Scanner implementation notes\n\n']
+                lines += [f'- {note}\n' for note in notes['guidance']]
+                example = notes.get('exclusion_example')
+                if example:
+                    lines += [
+                        '\n#### Dated Windows 11 exclusion example\n\n',
+                        '**RI discovery policy example.** The listed subtrees narrow coverage for this RI configuration.\n\n',
+                        f'Observed on **{example["verified_on"]}** with SCAP-NG **{example["schema_version"]}** '
+                        f'and RI `{example["scanner_revision"]}`. {example["windows_build"]}. '
+                        f'[Elevated qualification evidence]({example["evidence_url"]}).\n\n',
+                        table(['Root', 'Exact directory relative to root'],
+                              [(root, f'`{path}`') for root, paths in sorted(example['directories'].items())
+                               for path in sorted(paths, key=str.casefold)]),
+                        '\nReconfirm the list for each schema release. Record the Windows edition and build, exact '
+                        'schema and scanner revisions, and reported scope. Check elevated discovery, direct targeting, '
+                        'and an unexpected denial followed by a reachable sibling.\n\n',
+                    ]
             if record['research']:
                 lines += ['\n[Semantic contract research — recommendations only]'
                           f'(developer-contract-research-{record["platform"]}.md#{name.replace(".", "")}). '
@@ -244,10 +294,10 @@ def render(version, mappings, proposal, frontmatter, table):
                 lines += [f'- `{rule["id"]}`: {rule["rule"]}\n' for rule in record['rules']]
             lines += ['\n']
             inventory.append(dict(capability=name, platform=platform, scope=record['group'],
-                                  priority=('P0' if annotation else 'P4' if record['group'] == 'experimental'
+                                  priority=('P0' if properties else 'P4' if record['group'] == 'experimental'
                                             else 'P2' if name in {'windows.file', 'windows.service', 'linux.rpminfo',
                                                                  'linux.partition', 'independent.textfilecontent'} else 'P3'),
-                                  reviewed_pilot=bool(annotation),
+                                  reviewed_pilot=bool(properties),
                                   selectors=len(record['selectors']),
                                   unresolved_selectors=sorted(set(record['selectors']) - set(record['resolved'])),
                                   result_fields=len(record['fields']),
@@ -270,7 +320,7 @@ def render(version, mappings, proposal, frontmatter, table):
                    [(f'[{p}](developer-guide-{p}{"-pilot" if p in PILOTS else ""}.md)',
                      sum(r['platform'] == p and r['group'] == 'supported' for r in records),
                      sum(r['platform'] == p and r['group'] == 'experimental' for r in records),
-                     sum(r['platform'] == p and bool(r['annotation']) for r in records)) for p in platforms]),
+                     sum(r['platform'] == p and bool(r['annotation'].get('properties')) for r in records)) for p in platforms]),
              '\n[Expansion priorities and schedule](../developer-guide/plan.md) · '
              '[Proposed annotation ownership](../developer-guide/annotation-proposal.md).\n']
     pages['developer-guide-index.md'] = ''.join(index)
@@ -311,7 +361,7 @@ def render(version, mappings, proposal, frontmatter, table):
         format='scap-ng/developer-guide-gaps/1',
         summary=dict(capabilities=len(records), supported=sum(r['group'] == 'supported' for r in records),
                      experimental=sum(r['group'] == 'experimental' for r in records),
-                     platform_families=len(platforms), reviewed_pilots=sum(bool(r['annotation']) for r in records),
+                     platform_families=len(platforms), reviewed_pilots=sum(bool(r['annotation'].get('properties')) for r in records),
                      qualified=0, selectors=sum(r['selectors'] for r in inventory),
                      missing_result_datatypes=sum(len(r['missing_result_datatypes']) for r in inventory),
                      unresolved_selectors=sum(len(r['unresolved_selectors']) for r in inventory)),
