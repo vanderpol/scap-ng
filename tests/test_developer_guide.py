@@ -119,6 +119,16 @@ class DeveloperGuideTests(unittest.TestCase):
             with self.subTest(mutation=mutation), self.assertRaises(ValueError):
                 model(self.mappings, proposal)
 
+    def test_ntuser_guide_links_object_and_item_acquisition_sources(self):
+        windows = self.docs['developer-guide-windows-pilot.md']
+        ntuser = windows.split('## windows.ntuser\n', 1)[1].split('\n## ', 1)[0]
+        self.assertIn('scanner-windows-ntuser.md#historical-scanner-implementation-evidence-not-adopted', ntuser)
+        reference = self.docs['scanner-windows-ntuser.md']
+        for section in ('#ntuser-test', '#ntuser-object', '#ntuserbehaviors', '#ntuser-state', '#ntuser-item'):
+            self.assertIn(section, reference)
+        self.assertIn('HKEY_USERS by SID', reference)
+        self.assertIn('item_creation modes', reference)
+
     def test_authored_and_collected_file_names_remain_distinct(self):
         record = next(r for r in model(self.mappings, self.proposal) if r['name'] == 'unix.file')
         self.assertEqual(set(record['selectors']), {'filepath', 'path', 'filename'})

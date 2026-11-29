@@ -3,6 +3,16 @@
   "status": "proposal_only_not_part_of_frozen_0.4_schema",
   "purpose": "Trial field-level schema annotations and platform documentation without changing the immutable 0.4 grammar.",
   "capabilities": {
+    "windows.ntuser": {
+      "platform": "windows",
+      "properties": {},
+      "implementation_notes": {
+        "guidance": [
+          "Use `windows.ntuser` when policy applies to per-user Registry settings across eligible cached profiles. The key is relative to each profile hive. Use `every_ntuser` when the evaluator must see a profile even if the requested key or value is absent; `include_default` controls the Default profile separately.",
+          "The native mapping defines selector and Item shape. The [generated NTUSER implementation reference](scanner-windows-ntuser.md#historical-scanner-implementation-evidence-not-adopted) cross-references pinned OVAL 5.12.3 for profile discovery, loaded and unloaded hives, value acquisition, and the checks needed for consistent results."
+        ]
+      }
+    },
     "windows.file": {
       "platform": "windows",
       "properties": {},
@@ -67,7 +77,7 @@
           "A denied key is an acquisition gap. Continue enumeration through accessible siblings and distinguish denied, missing, unsupported, and changed data. Use read-only native Registry APIs and keep sensitive value data subject to evidence redaction.",
           "The RI has no default Registry exclusions as of 2026-11-29. Shared traversal across different compatible Registry selectors is planned in [RI issue #314](https://github.com/vanderpol/scap-ng-ri/issues/314). Match hive identity, view, starting key, traversal scope, and security context before sharing enumeration or value reads.",
           "Regression checks should cover case and spelling, key-only versus default and empty values, anchored and unanchored regex parity, denied branches with reachable siblings, view isolation, mutation, and cancellation. Run source and native positive fixtures under both tokens. Record any permission-limited UNKNOWN by Test ID and confirm the elevated result against the expected TRUE only when fixture evidence and scope are established.",
-          "In the standard-token replay of original OVAL Registry Definition `oval:org.mitre.oval.test:def:38` on RI `dc80ad93`, Tests `oval:org.mitre.oval.test:tst:1040` and `oval:org.mitre.oval.test:tst:1080` were UNKNOWN with permission denied. Test `oval:navy.navwar.niwcatlantic.scc.test:tst:3010` was UNKNOWN with an unsupported Registry acquisition. The anchored-pattern preview cleared the two permission-limited UNKNOWN results on this host; the HKCU result remained UNKNOWN. Elevated standalone confirmation remains open. [RI Registry qualification](https://github.com/vanderpol/scap-ng-ri/issues/314)"
+          "Original OVAL Registry Definition `oval:org.mitre.oval.test:def:38` was UNKNOWN under both standard and elevated tokens on RI `dc80ad93`. Tests `oval:org.mitre.oval.test:tst:1040` and `oval:org.mitre.oval.test:tst:1080` reported permission denied in both runs. HKCU Test `oval:navy.navwar.niwcatlantic.scc.test:tst:3010` reported unsupported acquisition in both runs. The standard-token anchored preview cleared the two permission-limited results and retained HKCU UNKNOWN. [RI Registry qualification](https://github.com/vanderpol/scap-ng-ri/issues/314)"
         ]
       },
       "properties": {
