@@ -171,6 +171,7 @@ jobs:
            *
            * Build: cl /nologo /W4 /WX lsa_policy_dacl_probe.c /link advapi32.lib
            * No policy mutation, impersonation, remote calls, or raw ACL/SID output.
+           * Ordered ACE semantics: https://learn.microsoft.com/en-us/windows/win32/secauthz/order-of-aces-in-a-dacl
            * A direct anonymous ACE is an observation, not proof of policy equivalence.
            */
           #define WIN32_LEAN_AND_MEAN
@@ -309,7 +310,12 @@ jobs:
               printf("DACL: ACE count=%lu direct anonymous allow=%lu deny=%lu unmodeled ACE types=%lu\n",
                      (unsigned long)info.AceCount, (unsigned long)direct_allow,
                      (unsigned long)direct_deny, (unsigned long)other);
-              if (other || (direct_allow && direct_deny))
+              /* For one requested bit and the direct SID only, the first applicable
+               * ACE is decisive. Do not confuse this with the actual anonymous token,
+               * group membership, RPC admission, or the configured policy. */
+              printf("first_direct_lookup_ace=%s\n", first == -1 ? "absent" :
+                     first == 1 ? "allow" : "deny");
+              if (other)
                   puts("direct_anonymous_lookup=unqualified_ace_shape");
               else
                   printf("direct_anonymous_lookup=%d\n", first == 1 ? 1 : 0);
@@ -383,6 +389,7 @@ jobs:
               if ($line -match '^\s*\[([^\]]+)\]\s*$') { $section = $Matches[1] -eq 'System Access'; continue }
               if ($section -and $line -match '^\s*LSAAnonymousNameLookup\s*=\s*([01])\s*$') { $matchesFound += $Matches[1] }
             }
+            if ($matchesFound.Count -eq 1) { Write-Host "Exported LSAAnonymousNameLookup=$($matchesFound[0])" }
             $direct = @($probe | Where-Object { $_ -match '^direct_anonymous_lookup=[01]$' })
             if ($matchesFound.Count -ne 1 -or $direct.Count -ne 1) {
               Write-Host 'Independent parity: UNQUALIFIED (missing or ambiguous observation)'
