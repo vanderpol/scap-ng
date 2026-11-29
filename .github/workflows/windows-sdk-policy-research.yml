@@ -155,3 +155,242 @@ jobs:
           "@ | Set-Content -Encoding ascii build-probe.cmd
           & cmd.exe /d /c build-probe.cmd
           if ($LASTEXITCODE -ne 0) { throw "SDK probe failed: $LASTEXITCODE" }
+      - name: Query local LSA DACL and compare read-only policy export
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location $env:RUNNER_TEMP
+          @'
+          /*
+           * Read-only LSA policy DACL research probe. Not a production policy decoder.
+           * Microsoft source: ntlsa.h, win32metadata blob
+           * 54b66e99bf620437324a31a1c726dc2287e65ce6 (LsaQuerySecurityObject).
+           * NTSecAPI.h supplies local policy rights and generic access masks.
+           * MS-LSAD 3.1.4.9.1 specifies READ_CONTROL and self-relative output.
+           * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-lsad/6b3291a2-1265-498e-8e9d-f7e28962255e
+           *
+           * Build: cl /nologo /W4 /WX lsa_policy_dacl_probe.c /link advapi32.lib
+           * No policy mutation, impersonation, remote calls, or raw ACL/SID output.
+           * A direct anonymous ACE is an observation, not proof of policy equivalence.
+           */
+          #define WIN32_LEAN_AND_MEAN
+          #include <windows.h>
+          #include <ntsecapi.h>
+          #include <stddef.h>
+          #include <stdint.h>
+          #include <stdio.h>
+          #include <string.h>
+          
+          /* Exact signature from Microsoft's ntlsa.h, dynamically resolved. */
+          typedef NTSTATUS (NTAPI *QUERY_POLICY_SECURITY)(
+              LSA_HANDLE, SECURITY_INFORMATION, PSECURITY_DESCRIPTOR *);
+          
+          static int report_status(const char *op, NTSTATUS status)
+          {
+              if (status == 0) return 0;
+              fprintf(stderr, "%s: ntstatus=0x%08lX win32=%lu\n",
+                      op, (unsigned long)status,
+                      (unsigned long)LsaNtStatusToWinError(status));
+              return 1;
+          }
+          
+          static int report_win32(const char *op)
+          {
+              fprintf(stderr, "%s: win32=%lu\n", op, (unsigned long)GetLastError());
+              return 1;
+          }
+          
+          static int contains(const void *base, size_t length,
+                              const void *part, size_t part_length)
+          {
+              uintptr_t start = (uintptr_t)base, p = (uintptr_t)part;
+              return p >= start && p - start <= length &&
+                     part_length <= length - (p - start);
+          }
+          
+          static int inspect_dacl(PSECURITY_DESCRIPTOR sd)
+          {
+              SECURITY_DESCRIPTOR_CONTROL control;
+              DWORD revision, sd_length, sid_length;
+              BOOL present, defaulted;
+              PACL acl = NULL;
+              ACL_SIZE_INFORMATION info = {0};
+              DWORD anonymous_sid[(SECURITY_MAX_SID_SIZE + 3) / 4];
+              DWORD i, direct_allow = 0, direct_deny = 0, other = 0;
+              int first = -1;
+              GENERIC_MAPPING mapping = {
+                  POLICY_READ, POLICY_WRITE, POLICY_EXECUTE, POLICY_ALL_ACCESS
+              };
+              if (sd == NULL || !IsValidSecurityDescriptor(sd)) {
+                  fputs("invalid security descriptor\n", stderr);
+                  return 1;
+              }
+              if (!GetSecurityDescriptorControl(sd, &control, &revision))
+                  return report_win32("GetSecurityDescriptorControl");
+              if (!(control & SE_SELF_RELATIVE)) {
+                  fputs("unexpected absolute security descriptor\n", stderr);
+                  return 1;
+              }
+              sd_length = GetSecurityDescriptorLength(sd);
+              if (sd_length < SECURITY_DESCRIPTOR_MIN_LENGTH || sd_length > 131072UL) {
+                  fputs("invalid descriptor length\n", stderr);
+                  return 1;
+              }
+              if (!GetSecurityDescriptorDacl(sd, &present, &acl, &defaulted))
+                  return report_win32("GetSecurityDescriptorDacl");
+              if (!present || acl == NULL) {
+                  puts("direct_anonymous_lookup=unqualified_null_or_absent_dacl");
+                  return 0;
+              }
+              if (!contains(sd, sd_length, acl, sizeof(ACL)) ||
+                  !contains(sd, sd_length, acl, acl->AclSize) || !IsValidAcl(acl)) {
+                  fputs("invalid DACL bounds\n", stderr);
+                  return 1;
+              }
+              if (!GetAclInformation(acl, &info, sizeof(info), AclSizeInformation))
+                  return report_win32("GetAclInformation");
+              if (info.AclBytesInUse > acl->AclSize ||
+                  info.AclBytesInUse < sizeof(ACL)) {
+                  fputs("invalid DACL used length\n", stderr);
+                  return 1;
+              }
+              sid_length = sizeof(anonymous_sid);
+              if (!CreateWellKnownSid(WinAnonymousSid, NULL, anonymous_sid, &sid_length))
+                  return report_win32("CreateWellKnownSid");
+              for (i = 0; i < info.AceCount; ++i) {
+                  PVOID raw = NULL;
+                  ACE_HEADER *header;
+                  ACCESS_ALLOWED_ACE *ace;
+                  SID *sid;
+                  DWORD mask;
+                  if (!GetAce(acl, i, &raw)) return report_win32("GetAce");
+                  if (!contains(acl, info.AclBytesInUse, raw, sizeof(ACE_HEADER))) {
+                      fputs("invalid ACE header bounds\n", stderr);
+                      return 1;
+                  }
+                  header = (ACE_HEADER *)raw;
+                  if (header->AceSize < sizeof(ACE_HEADER) ||
+                      !contains(acl, info.AclBytesInUse, raw, header->AceSize)) {
+                      fputs("invalid ACE length\n", stderr);
+                      return 1;
+                  }
+                  if (header->AceFlags & INHERIT_ONLY_ACE) continue;
+                  if (header->AceType != ACCESS_ALLOWED_ACE_TYPE &&
+                      header->AceType != ACCESS_DENIED_ACE_TYPE) {
+                      ++other;
+                      continue;
+                  }
+                  if (header->AceSize < offsetof(ACCESS_ALLOWED_ACE, SidStart) +
+                                        offsetof(SID, SubAuthority)) {
+                      fputs("short trustee ACE\n", stderr);
+                      return 1;
+                  }
+                  ace = (ACCESS_ALLOWED_ACE *)raw;
+                  sid = (SID *)&ace->SidStart;
+                  if (sid->SubAuthorityCount > SID_MAX_SUB_AUTHORITIES ||
+                      !contains(raw, header->AceSize, sid,
+                                GetSidLengthRequired(sid->SubAuthorityCount)) ||
+                      !IsValidSid(sid)) {
+                      fputs("invalid trustee SID\n", stderr);
+                      return 1;
+                  }
+                  if (!EqualSid(sid, anonymous_sid)) continue;
+                  mask = ace->Mask;
+                  MapGenericMask(&mask, &mapping);
+                  if (!(mask & POLICY_LOOKUP_NAMES)) continue;
+                  if (header->AceType == ACCESS_ALLOWED_ACE_TYPE) {
+                      ++direct_allow;
+                      if (first == -1) first = 1;
+                  } else {
+                      ++direct_deny;
+                      if (first == -1) first = 0;
+                  }
+              }
+              printf("DACL: ACE count=%lu direct anonymous allow=%lu deny=%lu unmodeled ACE types=%lu\n",
+                     (unsigned long)info.AceCount, (unsigned long)direct_allow,
+                     (unsigned long)direct_deny, (unsigned long)other);
+              if (other || (direct_allow && direct_deny))
+                  puts("direct_anonymous_lookup=unqualified_ace_shape");
+              else
+                  printf("direct_anonymous_lookup=%d\n", first == 1 ? 1 : 0);
+              return 0;
+          }
+          
+          int main(void)
+          {
+              LSA_OBJECT_ATTRIBUTES attrs = {0};
+              LSA_HANDLE policy = NULL;
+              PSECURITY_DESCRIPTOR descriptor = NULL;
+              HMODULE module = NULL;
+              FARPROC entry;
+              QUERY_POLICY_SECURITY query = NULL;
+              NTSTATUS status;
+              int failed = 1;
+              typedef char check_function_pointer_size[
+                  sizeof(entry) == sizeof(query) ? 1 : -1];
+              (void)sizeof(check_function_pointer_size);
+              module = LoadLibraryExW(L"advapi32.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+              if (module == NULL) return report_win32("LoadLibraryExW");
+              entry = GetProcAddress(module, "LsaQuerySecurityObject");
+              if (entry == NULL) {
+                  report_win32("GetProcAddress");
+                  goto cleanup;
+              }
+              memcpy(&query, &entry, sizeof(query));
+              status = LsaOpenPolicy(NULL, &attrs, READ_CONTROL, &policy);
+              if (report_status("LsaOpenPolicy", status)) goto cleanup;
+              if (policy == NULL) {
+                  fputs("null policy handle\n", stderr);
+                  goto cleanup;
+              }
+              status = query(policy, DACL_SECURITY_INFORMATION, &descriptor);
+              if (report_status("LsaQuerySecurityObject", status)) goto cleanup;
+              failed = inspect_dacl(descriptor);
+          cleanup:
+              if (descriptor != NULL && report_status("LsaFreeMemory", LsaFreeMemory(descriptor)))
+                  failed = 1;
+              if (policy != NULL && report_status("LsaClose", LsaClose(policy)))
+                  failed = 1;
+              if (!FreeLibrary(module)) failed = report_win32("FreeLibrary");
+              return failed ? 1 : 0;
+          }
+          '@ | Set-Content -Encoding ascii lsa_policy_dacl_probe.c
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'No MSVC SDK toolchain' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          @"
+          @echo off
+          call "$vcvars"
+          if errorlevel 1 exit /b 1
+          cl /nologo /W4 /WX lsa_policy_dacl_probe.c /link advapi32.lib
+          if errorlevel 1 exit /b 1
+          lsa_policy_dacl_probe.exe
+          exit /b %ERRORLEVEL%
+          "@ | Set-Content -Encoding ascii build-lsa-probe.cmd
+          $probe = & cmd.exe /d /c build-lsa-probe.cmd
+          $probeExit = $LASTEXITCODE
+          $probe | Write-Host
+          if ($probeExit -ne 0) { throw "LSA query probe failed: $probeExit" }
+          $cfg = Join-Path $env:RUNNER_TEMP 'ri-readonly-security-export.inf'
+          $log = Join-Path $env:RUNNER_TEMP 'ri-readonly-security-export.log'
+          try {
+            & "$env:SystemRoot\System32\secedit.exe" /export /cfg $cfg /areas SECURITYPOLICY /log $log /quiet
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $cfg)) { throw 'Independent security export unavailable' }
+            $section = $false
+            $matchesFound = @()
+            foreach ($line in Get-Content -LiteralPath $cfg) {
+              if ($line -match '^\s*\[([^\]]+)\]\s*$') { $section = $Matches[1] -eq 'System Access'; continue }
+              if ($section -and $line -match '^\s*LSAAnonymousNameLookup\s*=\s*([01])\s*$') { $matchesFound += $Matches[1] }
+            }
+            $direct = @($probe | Where-Object { $_ -match '^direct_anonymous_lookup=[01]$' })
+            if ($matchesFound.Count -ne 1 -or $direct.Count -ne 1) {
+              Write-Host 'Independent parity: UNQUALIFIED (missing or ambiguous observation)'
+            } else {
+              $observed = $direct[0].Substring('direct_anonymous_lookup='.Length)
+              if ($observed -ne $matchesFound[0]) { throw 'Independent parity: MISMATCH (one observed machine configuration)' }
+              Write-Host "Independent parity: MATCH (one observed machine configuration, direct ACE candidate only)"
+            }
+          } finally {
+            Remove-Item -LiteralPath $cfg,$log -Force -ErrorAction SilentlyContinue
+          }
