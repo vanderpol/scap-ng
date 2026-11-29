@@ -23,6 +23,11 @@ fields and implementer tables. Reviewed pilot prose has one temporary home in
 [Ownership and the future annotation proposal](annotation-proposal.md) explain
 how to prevent a second documentation authority. No 0.4.0 schema bytes change.
 
+The same sidecar supplies the generated [Windows scanner implementation notes](../generated/developer-guide-windows-pilot.md#windowsfile).
+Capability-level implementation notes can include dated RI policy examples.
+Reconfirm those examples against their recorded scanner and schema revisions
+when preparing a schema release.
+
 ## Shared implementation boundaries
 
 - Resolve schemas locally from the pinned snapshot. Apply documented semantic

@@ -3,8 +3,73 @@
   "status": "proposal_only_not_part_of_frozen_0.4_schema",
   "purpose": "Trial field-level schema annotations and platform documentation without changing the immutable 0.4 grammar.",
   "capabilities": {
+    "windows.file": {
+      "platform": "windows",
+      "properties": {},
+      "implementation_notes": {
+        "guidance": [
+          "Use native local-volume discovery and exact handle-based lookup for literal selectors. Resolve each path component using the containing directory’s effective case sensitivity, verify the opened object’s identity, and preserve its observed spelling. Evaluate regexes as authored, including their flags.",
+          "Group only compatible walks. Match each Test’s selectors and Filters independently and retain its own evidence, limits, and receipt. Read content or expensive metadata only when demanded. The RI’s Windows file, text, XML, and hash adapters can use admitted file handles from the same filesystem acquisition infrastructure.",
+          "After a directory access denial, continue with reachable siblings and later roots. Record any unapproved gap as incomplete coverage. The RI skips an exact approved directory only when discovery encounters an access denial there. An explicit target keeps its native access result. Record the reduced scope and keep full host-local paths in opt-in diagnostics.",
+          "For a whole-drive certificate absence check, the filename regex `(?i)[.](pfx|p12)$` selects both extensions. Reuse compatible discovery while preserving each Test’s population. A confirmed match can establish failure with partial coverage if unseen evidence cannot reverse it.",
+          "Regression checks should cover mixed per-directory case, observed spelling, exact and pattern paths, direct targeting of a listed directory, unexpected denial with a reachable sibling, cancellation, and matching Items and receipts between shared and independent acquisition.",
+          "Run each positive source or native fixture with both a standard and an elevated token. Record the Test ID, result reason, privilege, and exact scanner and schema pins. Require TRUE when the fixture evidence is present and fully reachable; keep permission-limited UNKNOWN as a separate regression expectation.",
+          "The OVAL Windows file Definition `oval:org.mitre.oval.test:def:140` was TRUE with an elevated token and UNKNOWN with a standard token on RI `dc80ad93`. The standard-token UNKNOWN Tests were `oval:org.mitre.oval.test:tst:1255` (limited recursion depth) and `oval:org.mitre.oval.test:tst:713` (unlimited depth), both from denied child directories. [Elevated qualification](https://github.com/vanderpol/scap-ng-ri/issues/313#issuecomment-7255921020)"
+        ],
+        "exclusion_example": {
+          "verified_on": "2026-11-29",
+          "scanner_revision": "dc80ad937467cd0e97225947e79d404e3efbd7d4",
+          "schema_version": "0.4.1",
+          "evidence_url": "https://github.com/vanderpol/scap-ng-ri/issues/313#issuecomment-7255921020",
+          "windows_build": "Windows 11; edition and build were not captured in the replay",
+          "directories": {
+            "Program Files known folder": [
+              "Windows Defender Advanced Threat Protection\\Classification\\Configuration"
+            ],
+            "ProgramData known folder": [
+              "Microsoft\\Windows\\CapabilityAccessManager",
+              "Microsoft\\Windows\\SystemData",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\Cache",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\Cyber",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\DataCollection",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\DataScan\\Classification",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\DLP",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\Downloads",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\ImageCache",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\Platform",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\SenseCM",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\SenseNDR",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\Task",
+              "Microsoft\\Windows Defender Advanced Threat Protection\\Temp\\PSScriptOutputs"
+            ],
+            "Windows known folder": [
+              "CSC",
+              "ServiceProfiles\\LocalService\\AppData\\Local\\Microsoft\\Ngc",
+              "System32\\config\\BFS",
+              "System32\\LogFiles\\WMI\\RtBackup",
+              "System32\\WebThreatDefSvc"
+            ],
+            "Windows system-volume root": [
+              "System Volume Information"
+            ]
+          }
+        }
+      }
+    },
     "windows.registry": {
       "platform": "windows",
+      "implementation_notes": {
+        "guidance": [
+          "Use the canonical hive enum and native case-insensitive key and value-name lookup. Preserve the observed spelling in evidence. Apply authored regex flags and Require comparisons to the appropriate evidence fields.",
+          "A null name selects the key, while an empty string selects the unnamed default value. Keep a missing value distinct from an existing empty value. Query key existence without reading value data, and acquire only the value names, types, or data demanded by the Test.",
+          "Use direct lookup for exact keys and exact value names. With a key regex, query an exact value name only after its key matches. A portable anchored regex such as `^SOFTWARE\\\\Microsoft\\\\.*$` can start at the proven complete prefix `SOFTWARE\\Microsoft`. An unanchored expression such as `Microsoft` cannot prove that start. Apply the original regex even after pruning.",
+          "Keep the effective hive and acquisition authority explicit. WOW64 view is acquired under scanner policy; the legacy windows_view field has no native selector. Preserve view and security context through dispatch and evidence handling.",
+          "A denied key is an acquisition gap. Continue enumeration through accessible siblings and distinguish denied, missing, unsupported, and changed data. Use read-only native Registry APIs and keep sensitive value data subject to evidence redaction.",
+          "The RI has no default Registry exclusions as of 2026-11-29. Shared traversal across different compatible Registry selectors is planned in [RI issue #314](https://github.com/vanderpol/scap-ng-ri/issues/314). Match hive identity, view, starting key, traversal scope, and security context before sharing enumeration or value reads.",
+          "Regression checks should cover case and spelling, key-only versus default and empty values, anchored and unanchored regex parity, denied branches with reachable siblings, view isolation, mutation, and cancellation. Run source and native positive fixtures under both tokens. Record any permission-limited UNKNOWN by Test ID and confirm the elevated result against the expected TRUE only when fixture evidence and scope are established.",
+          "In the standard-token replay of original OVAL Registry Definition `oval:org.mitre.oval.test:def:38` on RI `dc80ad93`, Tests `oval:org.mitre.oval.test:tst:1040` and `oval:org.mitre.oval.test:tst:1080` were UNKNOWN with permission denied. Test `oval:navy.navwar.niwcatlantic.scc.test:tst:3010` was UNKNOWN with an unsupported Registry acquisition. The anchored-pattern preview cleared the two permission-limited UNKNOWN results on this host; the HKCU result remained UNKNOWN. Elevated standalone confirmation remains open. [RI Registry qualification](https://github.com/vanderpol/scap-ng-ri/issues/314)"
+        ]
+      },
       "properties": {
         "hive": {
           "description": "Registry hive containing the key or value. Select a canonical hive name.",
