@@ -28,7 +28,7 @@ jobs:
            * https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw
            *
            * Build in an x64 Native Tools Command Prompt:
-           *   cl /nologo /W4 /WX /TC sdk_policy_probe.c advapi32.lib
+           *   cl /nologo /W4 /WX sdk_policy_probe.c /link advapi32.lib
            *
            * No policy mutations, no account/domain identifiers or policy values printed.
            * Export detection does not call undocumented routines or establish their ABI.
@@ -148,7 +148,7 @@ jobs:
           @echo off
           call "$vcvars"
           if errorlevel 1 exit /b 1
-          cl /nologo /W4 /WX /TC sdk_policy_probe.c advapi32.lib
+          cl /nologo /W4 /WX sdk_policy_probe.c /link advapi32.lib
           if errorlevel 1 exit /b 1
           sdk_policy_probe.exe
           exit /b %ERRORLEVEL%
