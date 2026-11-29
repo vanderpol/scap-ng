@@ -1,0 +1,101 @@
+name: One-shot Windows audit API research
+on:
+  push:
+    branches: [research/windows-audit-api-runner-20261129]
+    paths: ['.github/workflows/windows-audit-api-research.yml']
+permissions: {}
+jobs:
+  native-audit:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - name: Read-only native audit policy probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "OS=$([Environment]::OSVersion.Version) Arch=$([Runtime.InteropServices.RuntimeInformation]::OSArchitecture)"
+          $p = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+          Write-Host "Administrator=$($p.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Collections.Generic;
+          using System.ComponentModel;
+          using System.Runtime.InteropServices;
+          public static class AuditProbe {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct Policy {
+              public Guid Subcategory;
+              public uint Flags;
+              public Guid Category;
+            }
+            [DllImport("advapi32.dll", SetLastError=true)]
+            [return: MarshalAs(UnmanagedType.U1)]
+            private static extern bool AuditEnumerateSubCategories(IntPtr category, [MarshalAs(UnmanagedType.U1)] bool all, out IntPtr buffer, out uint count);
+            [DllImport("advapi32.dll", SetLastError=true)]
+            [return: MarshalAs(UnmanagedType.U1)]
+            private static extern bool AuditQuerySystemPolicy([In] Guid[] guids, uint count, out IntPtr buffer);
+            [DllImport("advapi32.dll")]
+            private static extern void AuditFree(IntPtr buffer);
+            private static Policy[] Query(Guid[] guids) {
+              IntPtr ptr = IntPtr.Zero;
+              try {
+                if (!AuditQuerySystemPolicy(guids, (uint)guids.Length, out ptr))
+                  throw new Win32Exception(Marshal.GetLastWin32Error(), "AuditQuerySystemPolicy");
+                if (ptr == IntPtr.Zero) throw new InvalidOperationException("Null policy buffer");
+                Policy[] result = new Policy[guids.Length];
+                int size = Marshal.SizeOf<Policy>();
+                if (size != 36) throw new InvalidOperationException("Unexpected policy layout");
+                for (int i = 0; i < result.Length; i++)
+                  result[i] = Marshal.PtrToStructure<Policy>(IntPtr.Add(ptr, checked(i * size)));
+                return result;
+              } finally { if (ptr != IntPtr.Zero) AuditFree(ptr); }
+            }
+            public static void Run() {
+              IntPtr ptr = IntPtr.Zero;
+              Guid[] guids;
+              try {
+                uint n;
+                if (!AuditEnumerateSubCategories(IntPtr.Zero, true, out ptr, out n))
+                  throw new Win32Exception(Marshal.GetLastWin32Error(), "AuditEnumerateSubCategories");
+                if (n == 0 || n > 1024 || ptr == IntPtr.Zero)
+                  throw new InvalidOperationException("Invalid enumeration result");
+                guids = new Guid[checked((int)n)];
+                var unique = new HashSet<Guid>();
+                for (int i = 0; i < guids.Length; i++) {
+                  guids[i] = Marshal.PtrToStructure<Guid>(IntPtr.Add(ptr, checked(i * 16)));
+                  if (guids[i] == Guid.Empty || !unique.Add(guids[i]))
+                    throw new InvalidOperationException("Invalid/duplicate GUID");
+                }
+              } finally { if (ptr != IntPtr.Zero) AuditFree(ptr); }
+              var access = new Guid("0cce924b-69ae-11d9-bed3-505054503030");
+              Console.WriteLine("Enumerated=" + guids.Length);
+              Console.WriteLine("AccessRightsPresent=" + (Array.IndexOf(guids, access) >= 0));
+              var singles = new Dictionary<Guid, Policy>();
+              foreach (Guid id in guids) {
+                Policy row = Query(new Guid[] { id })[0];
+                if (row.Subcategory != id || row.Category == Guid.Empty)
+                  throw new InvalidOperationException("Single query identity mismatch");
+                singles.Add(id, row);
+                Console.WriteLine("{0:D} category={1:D} flags=0x{2:x8}", row.Subcategory, row.Category, row.Flags);
+              }
+              var bulkSeen = new HashSet<Guid>();
+              foreach (Policy row in Query(guids)) {
+                Policy single;
+                if (!bulkSeen.Add(row.Subcategory) || !singles.TryGetValue(row.Subcategory, out single) ||
+                    row.Flags != single.Flags || row.Category != single.Category)
+                  throw new InvalidOperationException("Bulk/single mismatch or policy mutation");
+              }
+              if (bulkSeen.Count != guids.Length) throw new InvalidOperationException("Incomplete bulk query");
+              Console.WriteLine("BulkSingleParity=PASS count=" + bulkSeen.Count);
+              if (Array.IndexOf(guids, access) < 0) {
+                try {
+                  Policy row = Query(new Guid[] { access })[0];
+                  Console.WriteLine("UnenumeratedAccessRightsQuery=SUCCESS identity=" + row.Subcategory);
+                } catch (Win32Exception e) {
+                  Console.WriteLine("UnenumeratedAccessRightsQuery=WIN32_ERROR code=" + e.NativeErrorCode);
+                }
+              }
+            }
+          }
+          '@
+          [AuditProbe]::Run()
