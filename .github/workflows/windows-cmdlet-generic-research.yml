@@ -15,3 +15,12 @@ jobs:
         run: |
           $PSVersionTable.PSVersion
           & .\tools\cmdlet-generic-prototype\qualify.ps1
+      - name: Go parent protocol and bounded I/O tests
+        shell: powershell
+        working-directory: tools/cmdlet-generic-prototype
+        run: |
+          go version
+          go test -v ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
