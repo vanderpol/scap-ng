@@ -48,6 +48,8 @@ public sealed class WitnessCommand : PSCmdlet {
         $start.Arguments='-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+$worker+'"'
         $start.UseShellExecute=$false
         $start.RedirectStandardInput=$true; $start.RedirectStandardOutput=$true; $start.RedirectStandardError=$true
+        $start.StandardOutputEncoding=[Text.UTF8Encoding]::new($false)
+        $start.StandardErrorEncoding=[Text.UTF8Encoding]::new($false)
         $proc=[Diagnostics.Process]::Start($start)
         try {
             $out=$proc.StandardOutput.ReadToEndAsync();$err=$proc.StandardError.ReadToEndAsync()

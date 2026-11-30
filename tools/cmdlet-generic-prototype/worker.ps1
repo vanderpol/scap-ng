@@ -120,7 +120,7 @@ function InvokeChecked([string]$failure) {
     return ,$result
 }
 try {
-    $raw=[Console]::In.ReadToEnd()
+    $raw=[Console]::In.ReadToEnd().TrimStart([char]0xFEFF)
     if ($raw.Length -gt 1048576) { Fail 'request_limit' }
     $envlp=ConvertFrom-Json -InputObject $raw
     $request=ValueOf $envlp 'request'
@@ -226,7 +226,7 @@ try {
 } catch {
     # No raw exception message or authored parameter values in diagnostic.
     if ($_.Exception -is [System.Management.Automation.ParameterBindingException]) { $script:stage='parameter_binding_failed' }
-    [Console]::WriteLine((ConvertTo-Json -InputObject @{status='error';code=$script:stage;rows=@()} -Compress))
+    [Console]::WriteLine((ConvertTo-Json -InputObject @{status='error';code=$script:stage;exception_type=$_.Exception.GetType().FullName;worker_line=$_.InvocationInfo.ScriptLineNumber;rows=@()} -Compress))
 } finally {
     if ($null -ne $ps) { $ps.Dispose() }
     if ($null -ne $rs) { $rs.Dispose() }
