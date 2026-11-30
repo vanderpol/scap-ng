@@ -1,0 +1,17 @@
+name: One-shot generic PowerShell cmdlet research
+on:
+  push:
+    branches: [research/windows-cmdlet-generic-runner]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows PowerShell 5.1 generic worker fixture
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          & .\tools\cmdlet-generic-prototype\qualify.ps1
