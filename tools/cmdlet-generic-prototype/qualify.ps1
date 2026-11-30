@@ -61,7 +61,7 @@ public sealed class WitnessCommand : PSCmdlet {
     }
     function Check($r,$status,$code='') {
         if ($r.status -cne $status) { throw ('unexpected status: '+($r | ConvertTo-Json -Depth 5 -Compress)) }
-        if ($status -eq 'error' -and ($r.code -cne $code -or @($r.rows).Count -ne 0)) { throw ('unexpected diagnostic: '+$r.code+' expected '+$code) }
+        if ($status -eq 'error' -and ($r.code -cne $code -or @($r.rows).Count -ne 0)) { throw ('unexpected diagnostic: '+$r.code+' expected '+$code+' type='+$r.exception_type+' line='+$r.worker_line) }
         Write-Output ('PASS '+$status+' '+$code)
     }
     $q=Request;$r=Run $q;Check $r 'success'

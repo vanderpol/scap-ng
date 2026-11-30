@@ -111,6 +111,17 @@ function WireValue($v,[int]$depth=0) {
     }
     Fail 'unsupported_output_type'
 }
+# PowerShell hosting can wrap binding exceptions in MethodInvocationException.
+# Walk the bounded exception chain; use typed exceptions, not message text.
+function IsBindingFailure($record) {
+    $e=$record.Exception
+    for($i=0; $null -ne $e -and $i -lt 16; $i++) {
+        if ($e -is [System.Management.Automation.ParameterBindingException]) { return $true }
+        $e=$e.InnerException
+    }
+    return $false
+}
+
 function InvokeChecked([string]$failure) {
     $script:stage = $failure
     $result = $ps.Invoke()
@@ -205,7 +216,7 @@ try {
     # parent-enforced process/job limits and bounded streaming IPC.
     $result=$ps.Invoke()
     if ($ps.HadErrors -or $ps.Streams.Error.Count -ne 0) {
-        foreach ($e in $ps.Streams.Error) { if ($e.Exception -is [System.Management.Automation.ParameterBindingException]) { Fail 'parameter_binding_failed' } }
+        foreach ($e in $ps.Streams.Error) { if (IsBindingFailure $e) { Fail 'parameter_binding_failed' } }
         Fail 'cmdlet_execution_failed'
     }
     if ($result.Count -gt $maxRows) { Fail 'output_limit' }
@@ -225,7 +236,7 @@ try {
     [Console]::WriteLine($json)
 } catch {
     # No raw exception message or authored parameter values in diagnostic.
-    if ($_.Exception -is [System.Management.Automation.ParameterBindingException]) { $script:stage='parameter_binding_failed' }
+    if ($script:stage -eq 'cmdlet_execution_failed' -and (IsBindingFailure $_)) { $script:stage='parameter_binding_failed' }
     [Console]::WriteLine((ConvertTo-Json -InputObject @{status='error';code=$script:stage;exception_type=$_.Exception.GetType().FullName;worker_line=$_.InvocationInfo.ScriptLineNumber;rows=@()} -Compress))
 } finally {
     if ($null -ne $ps) { $ps.Dispose() }
