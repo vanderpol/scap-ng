@@ -1,0 +1,140 @@
+name: One-shot native Windows account API research
+on:
+  push:
+    branches: [research/windows-account-api-20261129]
+    paths: ['.github/workflows/windows-account-api-research.yml']
+permissions: {}
+jobs:
+  native-account:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - name: Compile and run read-only Microsoft SDK probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "OS=$([Environment]::OSVersion.Version) Arch=$([Runtime.InteropServices.RuntimeInformation]::OSArchitecture)"
+          Set-Location $env:RUNNER_TEMP
+          @'
+          // Fixed read-only account API qualification using Microsoft Windows SDK.
+          // No account, machine, domain, SID, or member names emitted.
+          #define WIN32_LEAN_AND_MEAN
+          #include <windows.h>
+          #include <lm.h>
+          #include <dsrole.h>
+          #include <sddl.h>
+          #include <cstdio>
+          #include <cstddef>
+          #include <cwchar>
+          #include <vector>
+          static_assert(sizeof(USER_INFO_4)==192,"USER_INFO_4 layout");
+          static_assert(offsetof(USER_INFO_4,usri4_user_sid)==152,"SID offset");
+          static_assert(offsetof(USER_INFO_4,usri4_flags)==40,"flags offset");
+          static_assert(offsetof(USER_INFO_4,usri4_last_logon)==96,"logon offset");
+          static int fail(const char* op,DWORD n){std::fprintf(stderr,"%s status=%lu\n",op,static_cast<unsigned long>(n));return 1;}
+          struct NetBuffer { BYTE* p=nullptr; ~NetBuffer(){if(p)NetApiBufferFree(p);} };
+          struct RoleBuffer { BYTE* p=nullptr; ~RoleBuffer(){if(p)DsRoleFreeMemory(p);} };
+          struct Token { HANDLE h=nullptr; ~Token(){if(h)CloseHandle(h);} };
+          struct Identity { wchar_t name[1024]={},domain[1024]={}; SID_NAME_USE kind=SidTypeUnknown; };
+          static bool contains(BYTE* base,DWORD len,const void* p,size_t size){
+              const ULONG_PTR b=reinterpret_cast<ULONG_PTR>(base),a=reinterpret_cast<ULONG_PTR>(p);
+              return p && a>=b && a-b<=len && size<=len-(a-b);
+          }
+          static bool sidIn(BYTE* base,DWORD len,PSID sid){
+              if(!contains(base,len,sid,8))return false;
+              const BYTE* p=static_cast<const BYTE*>(sid);
+              return p[0]==1 && p[1]<=15 && contains(base,len,sid,8U+4U*p[1]) && IsValidSid(sid);
+          }
+          static bool resolve(PSID sid,Identity& i){
+              DWORD a=1024,b=1024;
+              if(!LookupAccountSidW(nullptr,sid,i.name,&a,i.domain,&b,&i.kind))return false;
+              return i.name[0]!=0 && a<1024 && b<1024;
+          }
+          static bool roundtrip(PSID sid,Identity& i){
+              if(!resolve(sid,i))return false;
+              wchar_t q[2049]={};
+              if(swprintf_s(q,L"%ls%ls%ls",i.domain,i.domain[0]?L"\\":L"",i.name)<0)return false;
+              DWORD bytes=SECURITY_MAX_SID_SIZE,domainLen=1024;
+              alignas(DWORD) BYTE out[SECURITY_MAX_SID_SIZE]={};
+              wchar_t domain[1024]={};SID_NAME_USE kind=SidTypeUnknown;
+              return LookupAccountNameW(nullptr,q,out,&bytes,domain,&domainLen,&kind) &&
+                  IsValidSid(out)&&EqualSid(sid,out)&&kind==i.kind;
+          }
+          int main(){
+              RoleBuffer role;
+              DWORD status=DsRoleGetPrimaryDomainInformation(nullptr,DsRolePrimaryDomainInfoBasic,&role.p);
+              if(status||!role.p)return fail("machine role",status);
+              auto r=reinterpret_cast<DSROLE_PRIMARY_DOMAIN_INFO_BASIC*>(role.p);
+              if(r->MachineRole>DsRole_RoleMemberServer)return fail("unsupported machine role",ERROR_NOT_SUPPORTED);
+              NetBuffer domain;
+              status=NetUserModalsGet(nullptr,2,&domain.p);
+              if(status||!domain.p)return fail("NetUserModalsGet2",status);
+              DWORD domainBytes=0;
+              status=NetApiBufferSize(domain.p,&domainBytes);
+              if(status||domainBytes<sizeof(USER_MODALS_INFO_2))return fail("domain buffer",status);
+              auto m=reinterpret_cast<USER_MODALS_INFO_2*>(domain.p);
+              if(!sidIn(domain.p,domainBytes,m->usrmod2_domain_id))return fail("domain SID range",ERROR_INVALID_DATA);
+              std::puts("local authority and domain SID: PASS");
+              Token token;
+              if(!OpenProcessToken(GetCurrentProcess(),TOKEN_QUERY,&token.h))return fail("OpenProcessToken",GetLastError());
+              DWORD size=0;
+              GetTokenInformation(token.h,TokenUser,nullptr,0,&size);
+              if(!size||size>65536)return fail("token size",GetLastError());
+              std::vector<BYTE> buf(size);
+              if(!GetTokenInformation(token.h,TokenUser,buf.data(),size,&size))return fail("TokenUser",GetLastError());
+              auto tu=reinterpret_cast<TOKEN_USER*>(buf.data());
+              if(!sidIn(buf.data(),size,tu->User.Sid))return fail("token SID",ERROR_INVALID_DATA);
+              Identity user;
+              if(!roundtrip(tu->User.Sid,user)||user.kind!=SidTypeUser)return fail("user roundtrip",GetLastError());
+              alignas(DWORD) BYTE accountDomain[SECURITY_MAX_SID_SIZE]={};DWORD domainSize=sizeof(accountDomain);
+              if(!GetWindowsAccountDomainSid(tu->User.Sid,accountDomain,&domainSize)||!EqualSid(accountDomain,m->usrmod2_domain_id))return fail("token local authority",GetLastError());
+              std::puts("local token SID/name roundtrip: PASS");
+              NetBuffer info;
+              status=NetUserGetInfo(nullptr,user.name,4,&info.p);
+              if(status||!info.p)return fail("NetUserGetInfo4",status);
+              DWORD infoBytes=0;
+              status=NetApiBufferSize(info.p,&infoBytes);
+              if(status||infoBytes<sizeof(USER_INFO_4))return fail("user buffer",status);
+              auto u=reinterpret_cast<USER_INFO_4*>(info.p);
+              if(!sidIn(info.p,infoBytes,u->usri4_user_sid)||!EqualSid(tu->User.Sid,u->usri4_user_sid)||u->usri4_password!=nullptr)return fail("user SID/password contract",ERROR_INVALID_DATA);
+              std::puts("level 4 SID identity, flags, ages and null password: PASS");
+              alignas(DWORD) BYTE admins[SECURITY_MAX_SID_SIZE]={};DWORD adminSize=sizeof(admins);
+              if(!CreateWellKnownSid(WinBuiltinAdministratorsSid,nullptr,admins,&adminSize))return fail("CreateWellKnownSid",GetLastError());
+              Identity group;
+              if(!roundtrip(admins,group)||group.kind!=SidTypeAlias)return fail("alias roundtrip",GetLastError());
+              std::puts("localized built-in group SID/name roundtrip: PASS");
+              DWORD_PTR resume=0;DWORD totalSeen=0;
+              for(unsigned page=0;page<32;++page){
+                  NetBuffer members;DWORD read=0,total=0;
+                  DWORD_PTR old=resume;
+                  status=NetLocalGroupGetMembers(nullptr,group.name,2,&members.p,4096,&read,&total,&resume);
+                  if(status!=NERR_Success&&status!=ERROR_MORE_DATA)return fail("group members",status);
+                  if(read>4096||totalSeen>4096-read)return fail("group bound",ERROR_BUFFER_OVERFLOW);
+                  if(read){
+                      DWORD bytes=0;
+                      if(!members.p||NetApiBufferSize(members.p,&bytes)!=NERR_Success||bytes<static_cast<size_t>(read)*sizeof(LOCALGROUP_MEMBERS_INFO_2))return fail("group buffer",ERROR_INVALID_DATA);
+                      auto list=reinterpret_cast<LOCALGROUP_MEMBERS_INFO_2*>(members.p);
+                      for(DWORD k=0;k<read;++k)if(!sidIn(members.p,bytes,list[k].lgrmi2_sid))return fail("member SID",ERROR_INVALID_DATA);
+                  }
+                  totalSeen+=read;
+                  if(status==NERR_Success){std::printf("direct local group membership: PASS (%lu members)\n",static_cast<unsigned long>(totalSeen));return 0;}
+                  if(!read||old==resume)return fail("group progress",ERROR_INVALID_DATA);
+              }
+              return fail("group page budget",ERROR_BUFFER_OVERFLOW);
+          }
+          '@ | Set-Content -Encoding ascii account_probe.cpp
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'No MSVC SDK toolchain' }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+          @"
+          @echo off
+          call "$vcvars"
+          if errorlevel 1 exit /b 1
+          cl /nologo /EHsc /W4 /WX account_probe.cpp /link advapi32.lib netapi32.lib
+          if errorlevel 1 exit /b 1
+          account_probe.exe
+          exit /b %ERRORLEVEL%
+          "@ | Set-Content -Encoding ascii build-probe.cmd
+          & cmd.exe /d /c build-probe.cmd
+          if ($LASTEXITCODE -ne 0) { throw "Account API probe failed: $LASTEXITCODE" }
