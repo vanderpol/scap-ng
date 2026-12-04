@@ -88,6 +88,207 @@
                 "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
                 "format": "uuid",
                 "description": "Stable target-machine GUID supplied by authoritative system or enterprise asset inventory. This belongs to each target (a scan may have multiple targets); it is not the scanner application GUID, hostname, address, or per-scan session ID. Do not fabricate from hostnames or MAC addresses; omit when unavailable."
+              },
+              "os": {
+                "type": "object",
+                "description": "Observed target operating-system identity, when available.",
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "version_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "pretty_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "architecture": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "network": {
+                "type": "object",
+                "required": [
+                  "interfaces",
+                  "unassociated_addresses",
+                  "interface_observation_status",
+                  "mac_observation_status"
+                ],
+                "properties": {
+                  "interfaces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "ipv4_addresses",
+                        "ipv6_addresses"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "mac_address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "mac_address_status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "observed",
+                            "not_applicable",
+                            "not_provided",
+                            "unavailable",
+                            null
+                          ]
+                        },
+                        "ipv4_addresses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "address"
+                            ],
+                            "properties": {
+                              "address": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "prefix_length": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 128
+                              },
+                              "scope": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "ipv6_addresses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "address"
+                            ],
+                            "properties": {
+                              "address": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "prefix_length": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 128
+                              },
+                              "scope": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "unassociated_addresses": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "address"
+                      ],
+                      "properties": {
+                        "address": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "prefix_length": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 128
+                        },
+                        "scope": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "interface_observation_status": {
+                    "type": "string",
+                    "enum": [
+                      "complete",
+                      "partial",
+                      "not_observed",
+                      "unavailable"
+                    ]
+                  },
+                  "mac_observation_status": {
+                    "type": "string",
+                    "enum": [
+                      "complete",
+                      "partial",
+                      "not_observed",
+                      "unavailable"
+                    ]
+                  },
+                  "observation_scope": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "observation_note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Network inventory normalized by interface. An address is placed in unassociated_addresses only when the collector cannot safely associate it with an interface."
               }
             },
             "additionalProperties": false

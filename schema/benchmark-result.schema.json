@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://scap-ng.dev/schema/v0.4.1/benchmark-result.schema.json",
   "x-scap-ng-version": "0.4.1",
-  "x-last-modified": "2026-10-06",
+  "x-last-modified": "2026-12-04",
   "title": "SCAP-NG Benchmark Result pre-release v0.4.1",
-  "description": "Benchmark-scoped policy result for one Benchmark evaluation against one scan-level target reference. Run-wide scanner and target details are not duplicated here.",
+  "description": "Benchmark-scoped policy result with native weighted scoring and explicit deviation-adjusted views. This is not XCCDF.",
   "type": "object",
   "required": [
     "benchmark_result"
@@ -21,7 +21,9 @@
         "target_ref",
         "effective_policy",
         "summary",
-        "rule_results"
+        "rule_results",
+        "scores",
+        "deviations"
       ],
       "properties": {
         "result_schema_version": {
@@ -279,10 +281,167 @@
           "type": "string",
           "minLength": 1,
           "description": "Reference to the scan-level target evaluated by this Benchmark Result. Target identity and inventory are owned by Scan Result."
+        },
+        "scores": {
+          "type": "object",
+          "required": [
+            "algorithm",
+            "denominator_policy",
+            "rounding",
+            "selected_rule_weight",
+            "not_applicable_weight",
+            "not_evaluated_weight",
+            "original",
+            "adjusted",
+            "deviation_weight",
+            "deviation_count",
+            "selected_rule_set_digest",
+            "deviation_set_digest"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "scap-ng.score.weighted-pass.v1"
+            },
+            "denominator_policy": {
+              "const": "selected_rules_excluding_not_applicable"
+            },
+            "rounding": {
+              "const": "display_half_up_2_decimal_places"
+            },
+            "selected_rule_weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "not_applicable_weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "not_evaluated_weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "original": {
+              "$ref": "#/$defs/score_value"
+            },
+            "adjusted": {
+              "$ref": "#/$defs/score_value"
+            },
+            "deviation_weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "deviation_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "selected_rule_set_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "deviation_set_digest": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Native SCAP-NG weighted-pass score. This is not an XCCDF scoring system."
+        },
+        "deviations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "deviation_id",
+              "rule_id",
+              "effect",
+              "authority_ref",
+              "justification"
+            ],
+            "properties": {
+              "deviation_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rule_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "effect": {
+                "const": "score_as_pass"
+              },
+              "authority_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "justification": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mock_only": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false,
+            "description": "An explicit authorized deviation changes only adjusted scoring; it never changes the observed outcome or evidence."
+          },
+          "uniqueItems": true
         }
       },
       "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "score_value": {
+      "type": "object",
+      "required": [
+        "value",
+        "denominator_weight",
+        "percentage",
+        "display_percentage",
+        "status",
+        "reason_codes"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "denominator_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "display_percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "provisional",
+            "final",
+            "not_produced"
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false,
+      "description": "Weighted-pass score value. value is passed weight, not a percentage; denominator_weight excludes not-applicable weight and includes not-evaluated weight under the v1 candidate contract."
+    }
+  }
 }

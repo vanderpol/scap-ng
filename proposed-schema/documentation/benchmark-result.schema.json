@@ -21,7 +21,9 @@
         "target_ref",
         "effective_policy",
         "summary",
-        "rule_results"
+        "rule_results",
+        "scores",
+        "deviations"
       ],
       "properties": {
         "result_schema_version": {
@@ -330,6 +332,113 @@
           "type": "string",
           "minLength": 1,
           "description": "Reference to the scan-level target evaluated by this Benchmark Result. Target identity and inventory are owned by Scan Result."
+        },
+        "scores": {
+          "type": "object",
+          "required": [
+            "algorithm",
+            "denominator_policy",
+            "rounding",
+            "selected_rule_weight",
+            "not_applicable_weight",
+            "not_evaluated_weight",
+            "original",
+            "adjusted",
+            "deviation_weight",
+            "deviation_count",
+            "selected_rule_set_digest",
+            "deviation_set_digest"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "scap-ng.score.weighted-pass.v1"
+            },
+            "denominator_policy": {
+              "const": "selected_rules_excluding_not_applicable"
+            },
+            "rounding": {
+              "const": "display_half_up_2_decimal_places"
+            },
+            "selected_rule_weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "not_applicable_weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "not_evaluated_weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "original": {
+              "$ref": "#/$defs/score_value"
+            },
+            "adjusted": {
+              "$ref": "#/$defs/score_value"
+            },
+            "deviation_weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "deviation_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "selected_rule_set_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "deviation_set_digest": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Native SCAP-NG weighted-pass score; not an XCCDF score."
+        },
+        "deviations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "deviation_id",
+              "rule_id",
+              "effect",
+              "authority_ref",
+              "justification"
+            ],
+            "properties": {
+              "deviation_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rule_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "effect": {
+                "const": "score_as_pass"
+              },
+              "authority_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "justification": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mock_only": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false,
+            "description": "Explicit authorized deviation affecting adjusted scoring only; it never changes observed outcome or evidence."
+          },
+          "uniqueItems": true
         }
       },
       "additionalProperties": false,
@@ -339,5 +448,55 @@
   },
   "additionalProperties": false,
   "x-doc-origin": "schema/benchmark-result.schema.json",
-  "x-doc-proposal": "Documentation-only proposal; specification_version and validation remain 0.4.1. This URI is not a release."
+  "x-doc-proposal": "Documentation-only proposal; specification_version and validation remain 0.4.1. This URI is not a release.",
+  "$defs": {
+    "score_value": {
+      "type": "object",
+      "required": [
+        "value",
+        "denominator_weight",
+        "percentage",
+        "display_percentage",
+        "status",
+        "reason_codes"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "denominator_weight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "display_percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "provisional",
+            "final",
+            "not_produced"
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false,
+      "description": "Weighted-pass score value."
+    }
+  }
 }
