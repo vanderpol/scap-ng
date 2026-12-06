@@ -9,11 +9,11 @@ ROOT = Path(__file__).resolve().parents[1] / 'schema'
 PREFIX = 'https://scap-ng.dev/schema/v0.4.1/'
 EXPECTED_JSON = 147
 EXPECTED_SCHEMAS = 36
-EXPECTED_REFS = 702
+EXPECTED_REFS = 704
 # Active single-version 0.4.1 family including reviewed registry traversal.
 # Historical frozen receipts remain in conformance/0.4 and prior Git commits.
 # The digest is independently checked by the generated documentation manifest.
-EXPECTED_DIGEST = 'dc650646a24e727e68de242027cca3058683accc531f07bf6ace217609755b24'
+EXPECTED_DIGEST = '743e3fb9266d5aa18a5426b24e2e9b3b0b8230e941626b75d6ec3853a01b1802'
 
 
 def strict_object(pairs):

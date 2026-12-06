@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://scap-ng.dev/schema/v0.4.1/rule-result.schema.json",
   "x-scap-ng-version": "0.4.1",
-  "x-last-modified": "2026-10-22",
+  "x-last-modified": "2026-12-06",
   "title": "SCAP-NG Rule Result pre-release v0.4.1",
   "description": "Embedded policy-facing Rule Result with bounded typed decisive facts. Assessment Results own the underlying technical execution.",
   "type": "object",
@@ -39,9 +39,23 @@
         "error",
         "unknown",
         "not_evaluated",
-        "not_applicable"
+        "not_applicable",
+        "informational"
       ],
-      "description": "Deterministic aggregate policy outcome derived from all Rule result instances."
+      "description": "Deterministic policy-facing outcome. informational is a Rule disposition only; technical Assessment outcomes remain six-state."
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "full",
+        "unscored",
+        "unchecked"
+      ],
+      "description": "Effective source Rule role. Omitted legacy results mean full; unscored and unchecked are policy metadata, not technical outcomes."
+    },
+    "technical_outcome": {
+      "$ref": "result-types.schema.json#/$defs/technical_outcome",
+      "description": "Technical Assessment outcome projected for consumers that do not hydrate the referenced Assessment Result. This is never informational."
     },
     "assessment": {
       "oneOf": [
@@ -170,8 +184,13 @@
               "error",
               "unknown",
               "not_evaluated",
-              "not_applicable"
+              "not_applicable",
+              "informational"
             ]
+          },
+          "technical_outcome": {
+            "$ref": "result-types.schema.json#/$defs/technical_outcome",
+            "description": "Technical outcome for this Rule instance; the instance outcome may be informational when the source Rule is unscored."
           },
           "assessment_result_ref": {
             "type": [
