@@ -1,7 +1,7 @@
 # Issue #87 specification-to-test-content coverage
 
 The corpus targets canonical SCAP-NG 0.4.1 at
-`cc5eac4bfd89f2f5a5df30b7ecc1be59527c5876`. Use the
+`68f030c4ae728604b9969175cfa62171dccc771e`. Use the
 [suite index](suite-index.json) to acquire the Assessment, fixture and expected
 outcome at the same repository revision. `bash conformance/check.sh` checks
 source pins, inventory, corpus content and independent local oracles. Consumer
