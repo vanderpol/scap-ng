@@ -1,51 +1,62 @@
-# Issue #48 — 0.4.0 Variable-function decision matrix
+# OVAL 5.12.3 Variable-function compatibility — SCAP-NG 0.4.1
 
-This is the design record for the coordinated 0.4.0 amendment. The active
-schema uses explicit recursive objects; the historical generic
-`{function: {name, arguments, options}}` envelope remains inactive and is
-never emitted.
+This is the source-to-native decision record for the additive 0.4.1
+amendment. The active schema uses explicit recursive objects; the historical
+generic `{function: {name, arguments, options}}` envelope remains inactive and
+is never emitted. Schema admission is not RI execution or SCC equivalence.
 
-## Authority
+## Authority and source pin
 
-- Recursive `count` is owner-approved for active 0.4.0 by
-  [SCAP-NG #60](https://github.com/vanderpol/scap-ng/pull/60).
-- `arithmetic`, `split`, and `substring` use the bounded owner-approved
-  contract in [SCAP-NG #10](https://github.com/vanderpol/scap-ng/issues/10)
-  and its review packet.
-- Issue #48 directs restoration of `begin`, `end`, and exact multi-component
-  `unique`/`merge` semantics. The source contract is pinned OVAL 5.12.3;
-  runtime/scanner equivalence remains a separate qualification gate.
+The normative source is OVAL 5.12.3 `oval-definitions-schema.xsd`,
+`oval-def:FunctionGroup`, `ObjectComponentType`, and `SetOperatorEnumeration`.
+The reviewed local source witness is pinned by SHA-256:
+
+```
+oval-definitions-schema.xsd
+06b79e8683d6b9dcaad3ab074a456588ed82c4edd2e8fff209def10aa0a366cc
+```
+
+The OVAL grammar is the authority for source arity, options, defaults and
+value-order/cardinality behavior. SCAP-NG names and status propagation remain
+native contracts and are documented here without requiring OVAL at runtime.
 
 ## Active native forms
 
-| Function | Native 0.4 shape | Source boundary | Status |
+| Source function | Native 0.4.1 shape | Source-preserving contract | Status |
 |---|---|---|---|
-| `count` | `{count: expression}` | Exactly one source component in active corpus; integer result; duplicates count; empty success is zero; status is not coerced | Schema/converter qualified structurally; runtime unproved |
-| `split` | `{split: {delimiter, value}}` | One string input; literal delimiter; preserve empty parts, order and duplicates | Restored; runtime unproved |
-| `substring` | `{substring: {substring_start, substring_length, value}}` | One string input; signed 32-bit options and OVAL one-based boundaries | Restored; runtime unproved |
-| `arithmetic` | `{arithmetic: {arithmetic_operation, values: [...]}}` | At least two numeric inputs; ordered Cartesian product; add/multiply; integer/float widening | Restored; source datatype blockers remain |
-| `begin` / `end` | `{begin/end: {character, value}}` | One string input; prepend/append the complete character/string only when absent | Restored from pinned OVAL contract; source use is limited |
-| `unique` | `{unique: expression}` or `{unique: [expression, ...]}` | Flatten ordered populations then remove later duplicates, preserving first occurrence and status | Multi-component widening is explicit |
-| `time_difference` | `{time_difference: {values: [expression, ...], format_1?, format_2?}}` | OVAL 5.12.3 UTC parsing; one operand is current UTC minus the operand, two operands are first minus second; result is integer seconds | Owner-approved active Issue #59; RI/converter qualification receipt is separate |
-| `merge` | `{merge: {delimiter, sort, order, values: expression|[...]}}` | Flatten ordered populations, preserve duplicates, then explicit join/sort | Multi-component widening is explicit |
+| `count` | `{count: expression}` or `{count: [expression, ...]}` | Count every value across one or more flattened operands, including duplicates; empty successful populations yield zero; non-success status is not coerced | Schema amendment; converter/RI qualification required |
+| `escape_regex` | `{escape_regex: {value: expression}}` | Escape OVAL/Perl metacharacters independently for each string, retaining order and multiplicity; non-string values fail closed | Schema amendment; converter literal lowering exists; RI qualification required |
+| `glob_to_regex` | `{glob_to_regex: {value: expression, glob_noescape?: boolean}}` | Convert each shell-glob to an anchored Perl-compatible regex; default `glob_noescape` is false; malformed patterns error; slash, dotfile, case, order and multiplicity semantics are retained | Schema amendment; converter literal lowering exists; RI qualification required |
+| `values` record projection | `{values: {object, field, record_field?}}` | Select a collected Item field and optionally a named member of a record field; absent member is an error, not scalar coercion | Schema amendment; downstream converter/RI qualification required |
+| `time_difference` | existing form plus `cim_datetime` | Preserve the OVAL 5.12.3 date-time format in the typed expression; parsing and status behavior remain runtime contracts | Schema amendment; downstream converter/RI qualification required |
+| `arithmetic`, `begin`, `end`, `concat`, `split`, `substring`, `regex_capture`, `unique`, `merge` | existing active forms | Existing bounded native forms retain explicit arity, order, Cartesian products and status boundaries | Existing structural contract; runtime qualification separate |
 
-The array forms are the smallest explicit collection composition that preserves
-OVAL operand order and multiplicity without introducing a generic call envelope.
-Existing one-expression forms remain valid.
+## Object Sets and Filters
 
-## Deferred functions
+OVAL Sets are Object-level collection expressions, not Variable function
+operands. The active `capability-common.schema.json` already represents nested
+`union`, `intersection`, and relative `difference` with per-operand include /
+exclude filters. Set results are unique object populations and preserve the
+source filter-before-set staging. This amendment does not invent a second
+Variable-value Set grammar or silently reinterpret Object Sets as Variables.
 
-`escape_regex` and `glob_to_regex` remain deferred. `time_difference` is no
-longer deferred: the owner approved full OVAL 5.12.3 support in
-[Tools Issue #59](https://github.com/vanderpol/scap-ng-tools/issues/59). The
-active schema, converter, RI evaluator, negative vectors, and 30-Test
-Self-Assertion receipt must move together; this document does not claim
-independent source-interpreter equivalence.
+The canonical native Set grammar intentionally uses `difference` for OVAL's
+relative `COMPLEMENT`. Any evaluator or converter change must preserve the
+source operator, operand identity, filter order, population status and original
+source spelling in provenance.
 
-## Rejected alternatives
+## Qualification boundary
 
-- Generic function envelopes or hidden options.
-- Replacing multi-component `unique` with `concat` or set union.
-- Zipping arithmetic populations instead of Cartesian expansion.
-- Treating schema validation as execution or scanner equivalence.
-- Implicit datatype casts, default options, or status-to-value coercion.
+The schema and structural fixtures prove admission only. Converter work must
+reconvert the pinned Self-Assertion corpus and retain source IDs, XML hashes,
+function options, and explicit blocked dispositions. RI work must add positive,
+negative, mutation and metamorphic vectors, including duplicate/order changes,
+empty and diagnostic populations, malformed glob brackets, both backslash
+modes, nested expressions, and record-member absence. Host scans and SCC
+comparison remain independent evidence; no source-valid witness is a runtime
+PASS.
+
+The amendment is nonbreaking for existing valid 0.4.1 documents: all new
+members are additive and existing single-expression `count` documents remain
+valid. It does not add implicit casts, generic function envelopes, or
+content-specific exceptions.

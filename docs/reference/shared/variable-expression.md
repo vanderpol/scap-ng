@@ -49,6 +49,7 @@ SCAP-NG 0.4.1 native Variable declarations. Value type, collection cardinality, 
 | --- | --- | --- | --- | --- |
 | `object` | object, string | 1..1 (required) | Object source whose collected Items supply the field values. | [/$defs/expression/oneOf/3/properties/values/properties/object](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/3/properties/values/properties/object) |
 | `field` | string | 1..1 (required) | Name of the collected field to read from each collected Item. | [/$defs/expression/oneOf/3/properties/values/properties/field](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/3/properties/values/properties/field) |
+| `record_field` | string | 0..1 | Optional name of a member to project from a record-valued collected field. | [/$defs/expression/oneOf/3/properties/values/properties/record_field](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/3/properties/values/properties/record_field) |
 
 ## `/$defs/expression/oneOf/4`
 
@@ -93,94 +94,119 @@ SCAP-NG 0.4.1 native Variable declarations. Value type, collection cardinality, 
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `unique` | array, object | 1..1 (required) | Remove duplicate scalar values from one expression or from multiple ordered component populations. | [/$defs/expression/oneOf/8/properties/unique](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/8/properties/unique) |
+| `escape_regex` | object | 1..1 (required) | Escape the OVAL/Perl regular-expression metacharacters in each input string. | [/$defs/expression/oneOf/8/properties/escape_regex](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/8/properties/escape_regex) |
+
+## `/$defs/expression/oneOf/8/properties/escape_regex`
+
+| Field | Schema type | Occurrences | Description | Details |
+| --- | --- | --- | --- | --- |
+| `value` | object | 1..1 (required) | Expression producing one or more string values. | [/$defs/expression/oneOf/8/properties/escape_regex/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/8/properties/escape_regex/properties/value) |
 
 ## `/$defs/expression/oneOf/9`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `count` | object | 1..1 (required) | Evaluate the nested expression and return the number of values it produces as one integer. | [/$defs/expression/oneOf/9/properties/count](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/9/properties/count) |
+| `glob_to_regex` | object | 1..1 (required) | Convert shell-glob patterns to anchored Perl-compatible regular expressions while preserving slash boundaries, dotfile rules, case, order, and multiplicity. | [/$defs/expression/oneOf/9/properties/glob_to_regex](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/9/properties/glob_to_regex) |
+
+## `/$defs/expression/oneOf/9/properties/glob_to_regex`
+
+| Field | Schema type | Occurrences | Description | Details |
+| --- | --- | --- | --- | --- |
+| `value` | object | 1..1 (required) | Expression producing one or more shell-glob pattern strings. | [/$defs/expression/oneOf/9/properties/glob_to_regex/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/9/properties/glob_to_regex/properties/value) |
+| `glob_noescape` | boolean | 0..1 | When false (the OVAL default), backslash escapes the next glob character. | [/$defs/expression/oneOf/9/properties/glob_to_regex/properties/glob_noescape](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/9/properties/glob_to_regex/properties/glob_noescape) |
 
 ## `/$defs/expression/oneOf/10`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `split` | object | 1..1 (required) | Split each input string on the explicit literal delimiter. | [/$defs/expression/oneOf/10/properties/split](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/10/properties/split) |
-
-## `/$defs/expression/oneOf/10/properties/split`
-
-| Field | Schema type | Occurrences | Description | Details |
-| --- | --- | --- | --- | --- |
-| `delimiter` | string | 1..1 (required) | Literal delimiter; an empty delimiter is literal, not a regular expression. | [/$defs/expression/oneOf/10/properties/split/properties/delimiter](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/10/properties/split/properties/delimiter) |
-| `value` | object | 1..1 (required) | Expression producing string values to split independently. | [/$defs/expression/oneOf/10/properties/split/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/10/properties/split/properties/value) |
+| `unique` | array, object | 1..1 (required) | Remove duplicate scalar values from one expression or from multiple ordered component populations. | [/$defs/expression/oneOf/10/properties/unique](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/10/properties/unique) |
 
 ## `/$defs/expression/oneOf/11`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `substring` | object | 1..1 (required) | Extract a substring from each input string using explicit signed 32-bit source options. | [/$defs/expression/oneOf/11/properties/substring](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/11/properties/substring) |
-
-## `/$defs/expression/oneOf/11/properties/substring`
-
-| Field | Schema type | Occurrences | Description | Details |
-| --- | --- | --- | --- | --- |
-| `substring_start` | integer | 1..1 (required) | Signed 32-bit OVAL start position; evaluation applies the source one-based boundary rules. | [/$defs/expression/oneOf/11/properties/substring/properties/substring_start](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/11/properties/substring/properties/substring_start) |
-| `substring_length` | integer | 1..1 (required) | Signed 32-bit length; negative or oversized lengths retain the source remainder behavior. | [/$defs/expression/oneOf/11/properties/substring/properties/substring_length](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/11/properties/substring/properties/substring_length) |
-| `value` | object | 1..1 (required) | Expression producing string values to slice independently. | [/$defs/expression/oneOf/11/properties/substring/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/11/properties/substring/properties/value) |
+| `count` | array, object | 1..1 (required) | Evaluate one or more nested expressions, flatten their values in source order, and return the total number as one integer. | [/$defs/expression/oneOf/11/properties/count](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/11/properties/count) |
 
 ## `/$defs/expression/oneOf/12`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `arithmetic` | object | 1..1 (required) | Add or multiply two or more numeric populations over the source Cartesian product. | [/$defs/expression/oneOf/12/properties/arithmetic](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/12/properties/arithmetic) |
+| `split` | object | 1..1 (required) | Split each input string on the explicit literal delimiter. | [/$defs/expression/oneOf/12/properties/split](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/12/properties/split) |
 
-## `/$defs/expression/oneOf/12/properties/arithmetic`
+## `/$defs/expression/oneOf/12/properties/split`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `arithmetic_operation` | string | 1..1 (required) | Numeric addition or multiplication; no boolean or string coercion. | [/$defs/expression/oneOf/12/properties/arithmetic/properties/arithmetic_operation](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/12/properties/arithmetic/properties/arithmetic_operation) |
-| `values` | array | 1..1 (required) | Two or more ordered numeric expressions. | [/$defs/expression/oneOf/12/properties/arithmetic/properties/values](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/12/properties/arithmetic/properties/values) |
+| `delimiter` | string | 1..1 (required) | Literal delimiter; an empty delimiter is literal, not a regular expression. | [/$defs/expression/oneOf/12/properties/split/properties/delimiter](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/12/properties/split/properties/delimiter) |
+| `value` | object | 1..1 (required) | Expression producing string values to split independently. | [/$defs/expression/oneOf/12/properties/split/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/12/properties/split/properties/value) |
 
 ## `/$defs/expression/oneOf/13`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `begin` | object | 1..1 (required) | Retain the source begin-character transformation with one explicit input and character. | [/$defs/expression/oneOf/13/properties/begin](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/13/properties/begin) |
+| `substring` | object | 1..1 (required) | Extract a substring from each input string using explicit signed 32-bit source options. | [/$defs/expression/oneOf/13/properties/substring](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/13/properties/substring) |
 
-## `/$defs/expression/oneOf/13/properties/begin`
+## `/$defs/expression/oneOf/13/properties/substring`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `character` | string | 1..1 (required) | Explicit character used by the source begin operation. | [/$defs/expression/oneOf/13/properties/begin/properties/character](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/13/properties/begin/properties/character) |
-| `value` | object | 1..1 (required) | Expression producing string values to test. | [/$defs/expression/oneOf/13/properties/begin/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/13/properties/begin/properties/value) |
+| `substring_start` | integer | 1..1 (required) | Signed 32-bit OVAL start position; evaluation applies the source one-based boundary rules. | [/$defs/expression/oneOf/13/properties/substring/properties/substring_start](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/13/properties/substring/properties/substring_start) |
+| `substring_length` | integer | 1..1 (required) | Signed 32-bit length; negative or oversized lengths retain the source remainder behavior. | [/$defs/expression/oneOf/13/properties/substring/properties/substring_length](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/13/properties/substring/properties/substring_length) |
+| `value` | object | 1..1 (required) | Expression producing string values to slice independently. | [/$defs/expression/oneOf/13/properties/substring/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/13/properties/substring/properties/value) |
 
 ## `/$defs/expression/oneOf/14`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `end` | object | 1..1 (required) | Retain the source end-character transformation with one explicit input and character. | [/$defs/expression/oneOf/14/properties/end](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/14/properties/end) |
+| `arithmetic` | object | 1..1 (required) | Add or multiply two or more numeric populations over the source Cartesian product. | [/$defs/expression/oneOf/14/properties/arithmetic](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/14/properties/arithmetic) |
 
-## `/$defs/expression/oneOf/14/properties/end`
+## `/$defs/expression/oneOf/14/properties/arithmetic`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `character` | string | 1..1 (required) | Explicit character used by the source end operation. | [/$defs/expression/oneOf/14/properties/end/properties/character](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/14/properties/end/properties/character) |
-| `value` | object | 1..1 (required) | Expression producing string values to test. | [/$defs/expression/oneOf/14/properties/end/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/14/properties/end/properties/value) |
+| `arithmetic_operation` | string | 1..1 (required) | Numeric addition or multiplication; no boolean or string coercion. | [/$defs/expression/oneOf/14/properties/arithmetic/properties/arithmetic_operation](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/14/properties/arithmetic/properties/arithmetic_operation) |
+| `values` | array | 1..1 (required) | Two or more ordered numeric expressions. | [/$defs/expression/oneOf/14/properties/arithmetic/properties/values](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/14/properties/arithmetic/properties/values) |
 
 ## `/$defs/expression/oneOf/15`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `merge` | object | 1..1 (required) | Combine one or more ordered input populations into one string using an explicit delimiter, sort mode, and order. document preserves flattened input order; other modes sort before joining. | [/$defs/expression/oneOf/15/properties/merge](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/15/properties/merge) |
+| `begin` | object | 1..1 (required) | Retain the source begin-character transformation with one explicit input and character. | [/$defs/expression/oneOf/15/properties/begin](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/15/properties/begin) |
 
-## `/$defs/expression/oneOf/15/properties/merge`
+## `/$defs/expression/oneOf/15/properties/begin`
 
 | Field | Schema type | Occurrences | Description | Details |
 | --- | --- | --- | --- | --- |
-| `delimiter` | string | 1..1 (required) | String inserted between adjacent values. | [/$defs/expression/oneOf/15/properties/merge/properties/delimiter](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/15/properties/merge/properties/delimiter) |
-| `sort` | string | 1..1 (required) | `document` preserves input order; `lexical`, `numeric`, and `natural` select the corresponding explicit ordering. | [/$defs/expression/oneOf/15/properties/merge/properties/sort](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/15/properties/merge/properties/sort) |
-| `order` | string | 1..1 (required) | Ascending or descending order for the selected sort mode. | [/$defs/expression/oneOf/15/properties/merge/properties/order](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/15/properties/merge/properties/order) |
-| `values` | array, object | 1..1 (required) | Expression or ordered component populations to join. | [/$defs/expression/oneOf/15/properties/merge/properties/values](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/15/properties/merge/properties/values) |
+| `character` | string | 1..1 (required) | Explicit character used by the source begin operation. | [/$defs/expression/oneOf/15/properties/begin/properties/character](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/15/properties/begin/properties/character) |
+| `value` | object | 1..1 (required) | Expression producing string values to test. | [/$defs/expression/oneOf/15/properties/begin/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/15/properties/begin/properties/value) |
+
+## `/$defs/expression/oneOf/16`
+
+| Field | Schema type | Occurrences | Description | Details |
+| --- | --- | --- | --- | --- |
+| `end` | object | 1..1 (required) | Retain the source end-character transformation with one explicit input and character. | [/$defs/expression/oneOf/16/properties/end](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/16/properties/end) |
+
+## `/$defs/expression/oneOf/16/properties/end`
+
+| Field | Schema type | Occurrences | Description | Details |
+| --- | --- | --- | --- | --- |
+| `character` | string | 1..1 (required) | Explicit character used by the source end operation. | [/$defs/expression/oneOf/16/properties/end/properties/character](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/16/properties/end/properties/character) |
+| `value` | object | 1..1 (required) | Expression producing string values to test. | [/$defs/expression/oneOf/16/properties/end/properties/value](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/16/properties/end/properties/value) |
+
+## `/$defs/expression/oneOf/17`
+
+| Field | Schema type | Occurrences | Description | Details |
+| --- | --- | --- | --- | --- |
+| `merge` | object | 1..1 (required) | Combine one or more ordered input populations into one string using an explicit delimiter, sort mode, and order. document preserves flattened input order; other modes sort before joining. | [/$defs/expression/oneOf/17/properties/merge](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/17/properties/merge) |
+
+## `/$defs/expression/oneOf/17/properties/merge`
+
+| Field | Schema type | Occurrences | Description | Details |
+| --- | --- | --- | --- | --- |
+| `delimiter` | string | 1..1 (required) | String inserted between adjacent values. | [/$defs/expression/oneOf/17/properties/merge/properties/delimiter](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/17/properties/merge/properties/delimiter) |
+| `sort` | string | 1..1 (required) | `document` preserves input order; `lexical`, `numeric`, and `natural` select the corresponding explicit ordering. | [/$defs/expression/oneOf/17/properties/merge/properties/sort](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/17/properties/merge/properties/sort) |
+| `order` | string | 1..1 (required) | Ascending or descending order for the selected sort mode. | [/$defs/expression/oneOf/17/properties/merge/properties/order](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/17/properties/merge/properties/order) |
+| `values` | array, object | 1..1 (required) | Expression or ordered component populations to join. | [/$defs/expression/oneOf/17/properties/merge/properties/values](../../../proposed-schema/documentation/variable-expression.schema.json#/$defs/expression/oneOf/17/properties/merge/properties/values) |
 
 ## Advanced constraints
 

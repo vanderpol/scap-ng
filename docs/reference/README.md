@@ -17,15 +17,15 @@ Field-route totals count Object, Item and Require contexts, including reused mea
 | capability pages | 105 |
 | shared pages | 36 |
 | advanced pages | 141 |
-| description owners | 2246 |
+| description owners | 2254 |
 | duplicate text groups | 176 |
 | capability unique description owners | 803 |
 | preserved semantic holds | 5 |
 | preserved withheld definitions | 1 |
-| shared fields discovered | 3154 |
-| shared fields documented | 2999 |
-| shared basic fields discovered | 1581 |
-| shared basic fields documented | 1507 |
+| shared fields discovered | 3160 |
+| shared fields documented | 3005 |
+| shared basic fields discovered | 1587 |
+| shared basic fields documented | 1513 |
 
 ## [aix](platforms/aix.md)
 

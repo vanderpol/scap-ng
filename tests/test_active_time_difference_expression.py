@@ -21,7 +21,7 @@ class ActiveTimeDifferenceContract(unittest.TestCase):
         self.assertNotIn("function", self.node["properties"])
 
     def test_oval_formats_are_explicit_and_utc_semantics_are_documented(self):
-        formats = {"year_month_day", "month_day_year", "day_month_year", "seconds_since_epoch", "win_filetime"}
+        formats = {"year_month_day", "month_day_year", "day_month_year", "seconds_since_epoch", "win_filetime", "cim_datetime"}
         self.assertEqual(set(self.node["properties"]["format_1"]["enum"]), formats)
         self.assertEqual(set(self.node["properties"]["format_2"]["enum"]), formats)
         description = self.node["description"].lower()

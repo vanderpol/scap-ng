@@ -27,7 +27,7 @@
     {
       "file": "schema/variable-expression.schema.json",
       "pointer": "/$defs/declaration/allOf/0/then/properties/expression/properties/literal",
-      "sha256": "db22d3d216e44cac78015b2bc57869dec672e2f5682382ea90fede9bf092c7ce",
+      "sha256": "af530e3167c579937dd394778304235a04bedf766c7672e14abce63b7b4e4ab3",
       "source_annotation": {
         "oneOf": [
           {
@@ -135,7 +135,7 @@
     {
       "file": "schema/variable-expression.schema.json",
       "pointer": "/$defs/expression/oneOf/1",
-      "sha256": "db22d3d216e44cac78015b2bc57869dec672e2f5682382ea90fede9bf092c7ce",
+      "sha256": "af530e3167c579937dd394778304235a04bedf766c7672e14abce63b7b4e4ab3",
       "source_annotation": {
         "type": "object",
         "required": [
@@ -452,7 +452,7 @@
     {
       "file": "schema/variable-expression.schema.json",
       "pointer": "/$defs/expression",
-      "sha256": "db22d3d216e44cac78015b2bc57869dec672e2f5682382ea90fede9bf092c7ce",
+      "sha256": "af530e3167c579937dd394778304235a04bedf766c7672e14abce63b7b4e4ab3",
       "source_annotation": {
         "oneOf": [
           {
@@ -633,6 +633,12 @@
                     "minLength": 1,
                     "title": "Collected field",
                     "description": "Name of the collected field to read from each collected Item."
+                  },
+                  "record_field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "title": "Record member",
+                    "description": "Optional name of a member to project from a record-valued collected field. A missing member is an evaluation error; this selector does not coerce record data to a scalar."
                   }
                 },
                 "additionalProperties": false,
@@ -696,7 +702,8 @@
                       "month_day_year",
                       "day_month_year",
                       "seconds_since_epoch",
-                      "win_filetime"
+                      "win_filetime",
+                      "cim_datetime"
                     ],
                     "default": "year_month_day",
                     "title": "First time format"
@@ -707,7 +714,8 @@
                       "month_day_year",
                       "day_month_year",
                       "seconds_since_epoch",
-                      "win_filetime"
+                      "win_filetime",
+                      "cim_datetime"
                     ],
                     "default": "year_month_day",
                     "title": "Second time format"
@@ -810,6 +818,66 @@
           {
             "type": "object",
             "required": [
+              "escape_regex"
+            ],
+            "properties": {
+              "escape_regex": {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "$ref": "#/$defs/expression",
+                    "title": "String input",
+                    "description": "Expression producing one or more string values. Each value is escaped independently; non-string values and diagnostic populations fail closed rather than being implicitly cast."
+                  }
+                },
+                "additionalProperties": false,
+                "title": "Escaped regular-expression values",
+                "description": "Escape the OVAL/Perl regular-expression metacharacters in each input string. Preserve input order and multiplicity."
+              }
+            },
+            "additionalProperties": false,
+            "title": "Escape regular expression expression",
+            "description": "Convert literal string values to regular-expression-safe text without changing their matching meaning."
+          },
+          {
+            "type": "object",
+            "required": [
+              "glob_to_regex"
+            ],
+            "properties": {
+              "glob_to_regex": {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "$ref": "#/$defs/expression",
+                    "title": "Glob input",
+                    "description": "Expression producing one or more shell-glob pattern strings. Each pattern is converted independently; malformed patterns produce an error."
+                  },
+                  "glob_noescape": {
+                    "type": "boolean",
+                    "default": false,
+                    "title": "Treat backslash literally",
+                    "description": "When false (the OVAL default), backslash escapes the next glob character. When true, backslash is a literal character."
+                  }
+                },
+                "additionalProperties": false,
+                "title": "Glob-to-regex values",
+                "description": "Convert shell-glob patterns to anchored Perl-compatible regular expressions while preserving slash boundaries, dotfile rules, case, order, and multiplicity."
+              }
+            },
+            "additionalProperties": false,
+            "title": "Glob-to-regex expression",
+            "description": "Convert one or more OVAL 5.12.3 shell-glob patterns to regular expressions."
+          },
+          {
+            "type": "object",
+            "required": [
               "unique"
             ],
             "properties": {
@@ -867,9 +935,20 @@
             ],
             "properties": {
               "count": {
-                "$ref": "#/$defs/expression",
-                "title": "Counted values",
-                "description": "Evaluate the nested expression and return the number of values it produces as one integer. Count each produced value, including duplicates; do not count unique values unless the author explicitly wraps the input with unique. An empty, successfully evaluated collection produces zero. Missing, incomplete, not-collected, error, and other non-success states must retain the native status contract instead of silently becoming zero. Runtime equivalence is subject to independent conformance tests.",
+                "title": "Counted values or ordered populations",
+                "description": "Evaluate one or more nested expressions, flatten their values in source order, and return the total number as one integer. Count each produced value, including duplicates; do not count unique values unless the author explicitly wraps the input with unique. An empty, successfully evaluated collection produces zero. Missing, incomplete, not-collected, error, and other non-success states must retain the native status contract instead of silently becoming zero. Runtime equivalence is subject to independent conformance tests.",
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/expression"
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/expression"
+                    }
+                  }
+                ],
                 "examples": [
                   {
                     "literal": [
@@ -878,6 +957,17 @@
                       "two"
                     ]
                   },
+                  [
+                    {
+                      "literal": "one"
+                    },
+                    {
+                      "literal": [
+                        "two",
+                        "two"
+                      ]
+                    }
+                  ],
                   {
                     "values": {
                       "object": {
@@ -2281,7 +2371,7 @@
       "classification": "equivalent",
       "native_contract": "For each observed value compare against each expected value, then apply explicit value_match. No zip pairing.",
       "oval_source_identifier": "EntityAttributeGroup",
-      "evidence_or_hold": "Definition 538 Tests 1–4; Definition 170 Tests 719,735.",
+      "evidence_or_hold": "Definition 538 Tests 1\u20134; Definition 170 Tests 719,735.",
       "native_source": {
         "file": "schema/assessment-language.schema.json",
         "pointer": "/$defs/field_predicate_body/properties/value_match",
