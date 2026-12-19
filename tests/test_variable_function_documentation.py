@@ -19,7 +19,7 @@ class VariableFunctionDocumentationTests(unittest.TestCase):
 
     def test_retained_expression_inventory_is_complete_and_documented(self):
         expected = {'literal', 'variable', 'input', 'values', 'to_integer', 'concat',
-                    'regex_capture', 'unique', 'merge', 'count', 'split', 'substring', 'arithmetic', 'begin', 'end', 'time_difference'}
+                    'regex_capture', 'escape_regex', 'glob_to_regex', 'unique', 'merge', 'count', 'split', 'substring', 'arithmetic', 'begin', 'end', 'time_difference'}
         self.assertEqual(set(self.branches), expected)
         for name, branch in self.branches.items():
             with self.subTest(expression=name):
@@ -56,6 +56,22 @@ class VariableFunctionDocumentationTests(unittest.TestCase):
                 self.assertTrue(merge[key].get('description'))
         self.assertIn('duplicate',
                       self.branches['unique']['properties']['unique']['description'].lower())
+        record = self.branches['values']['properties']['values']['properties']['record_field']
+        self.assertIn('record', record['description'].lower())
+
+    def test_oval_string_function_help_and_options_are_explicit(self):
+        escaped = self.branches['escape_regex']['properties']['escape_regex']
+        glob = self.branches['glob_to_regex']['properties']['glob_to_regex']
+        self.assertEqual(escaped['required'], ['value'])
+        self.assertEqual(glob['required'], ['value'])
+        self.assertEqual(glob['properties']['glob_noescape']['default'], False)
+        for node, terms in ((escaped, ('escape', 'order', 'multiplicity')),
+                            (glob, ('glob', 'malformed', 'backslash'))):
+            text = node['description'].lower() + ' ' + node['properties']['value']['description'].lower()
+            text += ' ' + ' '.join(property.get('description', '').lower() for property in node['properties'].values())
+            for term in terms:
+                with self.subTest(term=term):
+                    self.assertIn(term, text)
 
     def test_restored_function_help_and_explicit_options(self):
         for name, required in {

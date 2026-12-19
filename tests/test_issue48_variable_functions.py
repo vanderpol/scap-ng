@@ -55,6 +55,13 @@ class NativeVariableFunctionSchema(unittest.TestCase):
             'values': [literal(['a', 'b']), literal(['c', 'a'])]}})
         self.assert_valid({'count': {'unique': [
             literal(['a', 'a']), literal(['b'])]}})
+        self.assert_valid({'count': [literal('a'), literal(['b', 'b'])]})
+        self.assert_valid({'escape_regex': {'value': literal(r'a.b[0]')}})
+        self.assert_valid({'glob_to_regex': {
+            'value': literal('docs/*.txt'), 'glob_noescape': False}})
+        self.assert_valid({'values': {
+            'object': {'object_ref': 'record-object'},
+            'field': 'record', 'record_field': 'name'}})
 
     def test_datatype_is_inferred_from_expression(self):
         candidate = declaration({'count': {'literal': ['x', 'x']}})
@@ -76,6 +83,14 @@ class NativeVariableFunctionSchema(unittest.TestCase):
             'arithmetic_operation': 'add', 'values': [literal(1), literal(2)]}})
         self.assert_invalid({'begin': {'character': '/', 'value': literal('a'), 'x': 1}})
         self.assert_invalid({'unique': []})
+        self.assert_invalid({'count': []})
+        self.assert_invalid({'escape_regex': {'value': literal('a'), 'extra': True}})
+        self.assert_invalid({'glob_to_regex': {
+            'value': literal('a'), 'glob_noescape': 'false'}})
+        self.assert_invalid({'glob_to_regex': {'glob_noescape': False}})
+        self.assert_invalid({'values': {
+            'object': {'object_ref': 'record-object'}, 'field': 'record',
+            'record_field': ''}})
         self.assert_invalid({'merge': {
             'delimiter': ',', 'sort': 'document', 'order': 'ascending', 'values': []}})
         self.assert_invalid({'function': {
