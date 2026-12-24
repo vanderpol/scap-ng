@@ -52,6 +52,7 @@ Generated capability-specific selector overlay. Resolved entries close the opera
 | `windows_registry_object` | object, string | Definition | Use an inline Object or an existing shared Object. | [/$defs/windows_registry_object](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/windows_registry_object) |
 | `windows_regkeyeffectiverights_object` | object, string | Definition | Use an inline Object or an existing shared Object. | [/$defs/windows_regkeyeffectiverights_object](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/windows_regkeyeffectiverights_object) |
 | `windows_service_object` | object, string | Definition | Use an inline Object or an existing shared Object. | [/$defs/windows_service_object](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/windows_service_object) |
+| `independent_sql_object` | object, string | Definition | Use an inline Object or an existing shared Object. | [/$defs/independent_sql_object](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object) |
 
 ## `/$defs/linux_dpkginfo_object/oneOf/1`
 
@@ -211,6 +212,19 @@ Generated capability-specific selector overlay. Resolved entries close the opera
 | `filters` | array | 0..1 | Post-collection inclusion or exclusion filters applied to observed Items. | [/$defs/windows_service_object/oneOf/1/properties/filters](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/windows_service_object/oneOf/1/properties/filters) |
 | `set` | object | 0..1 | Combines Object collections using union, intersection, or difference. | [/$defs/windows_service_object/oneOf/1/properties/set](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/windows_service_object/oneOf/1/properties/set) |
 | `service_name` | object | 0..1 | OVAL 5.12.3 service_object.service_name is an EntityObjectStringType. | [/$defs/windows_service_object/oneOf/1/properties/service_name](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/windows_service_object/oneOf/1/properties/service_name) |
+
+## `/$defs/independent_sql_object/oneOf/1`
+
+| Field | Schema type | Occurrences | Description | Details |
+| --- | --- | --- | --- | --- |
+| `capability` | string | 0..1 | Capability responsible for collecting or interpreting this resource. | [/$defs/independent_sql_object/oneOf/1/properties/capability](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object/oneOf/1/properties/capability) |
+| `filters` | array | 0..1 | Post-collection inclusion or exclusion filters applied to observed Items. | [/$defs/independent_sql_object/oneOf/1/properties/filters](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object/oneOf/1/properties/filters) |
+| `set` | object | Conditional (at most 1) | Combines Object collections using union, intersection, or difference. | [/$defs/independent_sql_object/oneOf/1/properties/set](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object/oneOf/1/properties/set) |
+| `engine` | object, string | Conditional (at most 1) | Database engine. | [/$defs/independent_sql_object/oneOf/1/properties/engine](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object/oneOf/1/properties/engine) |
+| `version` | object, string | Conditional (at most 1) | Database engine version. | [/$defs/independent_sql_object/oneOf/1/properties/version](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object/oneOf/1/properties/version) |
+| `instance` | object, string | Conditional (at most 1) | Database instance name. | [/$defs/independent_sql_object/oneOf/1/properties/instance](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object/oneOf/1/properties/instance) |
+| `database` | null, object, string | Conditional (at most 1) | Database or catalog name. | [/$defs/independent_sql_object/oneOf/1/properties/database](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object/oneOf/1/properties/database) |
+| `sql` | null, object, string | Conditional (at most 1) | SQL query text. | [/$defs/independent_sql_object/oneOf/1/properties/sql](../../../proposed-schema/documentation/native-selector.schema.json#/$defs/independent_sql_object/oneOf/1/properties/sql) |
 
 ## Advanced constraints
 

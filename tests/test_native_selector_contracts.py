@@ -283,6 +283,14 @@ class NativeSelectorContractTests(unittest.TestCase):
         })
         self.assert_valid(valid)
 
+        # The source says the DBMS supplies the version string. Both a full
+        # product version and a year-like lexical value remain authored values;
+        # no converter/schema normalization may invent a transform.
+        for product_version in ('16.0.1000.6', '2022'):
+            exact_version = deepcopy(valid)
+            exact_version['assessment']['tests'][next(iter(exact_version['assessment']['tests']))]['object']['version'] = product_version
+            self.assert_valid(exact_version)
+
         query = deepcopy(valid)
         query['assessment']['tests'][next(iter(query['assessment']['tests']))]['object']['sql'] = (
             'SELECT name AS [legacy label] FROM sys.databases')

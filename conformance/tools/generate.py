@@ -247,7 +247,8 @@ def build_assessment(mapping: dict[str, Any], selector_contracts: dict[str, Any]
             # schema and focused tests separately preserve explicit null.
             collection_values[name] = "fixture-database" if name == "database" else "SELECT 1 AS fixture_value"
         else:
-            collection_values[name] = sample_for(parameter.get("type"))
+            datatype = parameter.get("type") or ("record" if parameter.get("schema_ref") == "object_record" else "string")
+            collection_values[name] = sample_for(datatype)
     object_fields.update(collection_values)
     state_fields = list(native.get("state_field_map", {}))
     field_types = {field: (datatypes.get(field) or ["string"])[0] for field in state_fields}
@@ -479,7 +480,8 @@ def build_multi_value_suite(mappings: list[dict[str, Any]], selector_contracts: 
                 elif parameter.get("nullable") and name in {"database", "sql"}:
                     object_values[name] = "fixture-database" if name == "database" else "SELECT 1 AS fixture_value"
                 else:
-                    object_values[name] = sample_for(parameter.get("type"))
+                    datatype = parameter.get("type") or ("record" if parameter.get("schema_ref") == "object_record" else "string")
+                    object_values[name] = sample_for(datatype)
             test["object"] = {"capability": capability, **object_values}
         tests[test_name] = test; outcomes[test_name] = "true"; expected[capability] = {"outcome": "true", "field": field, "datatype": datatype, "values": [value, value], "reason": "Both deterministic values satisfy value_match: every."}
     assessment = {"assessment": {"id": "conformance-core-multi-values", "version": 1, "assessment_title": "SCAP-NG 0.4.1 multi-value field matching", "mode": "automated", "class": "miscellaneous", "specification": {"id": "scap-ng.pre-alpha.assessment", "version": "0.4.1"}, "variables": variables, "tests": tests, "evaluate": {"and": [{"test": name} for name in tests]}}}
