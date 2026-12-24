@@ -316,7 +316,11 @@ def generate(root=ROOT):
         page = f'# {cap}\n\nProposed documentation; frozen 0.4.1 validation is unchanged.\n\n'
         if doc.get('description'):
             page += doc['description']+'\n\n'
-        page += '**Contract status: unresolved.** ' + doc['x-doc-contract']['note'] + '\n\n'
+        contract = doc['x-doc-contract']
+        if contract.get('status') == 'accepted':
+            page += '**Contract status: accepted in SCAP-NG 0.4.1.** ' + contract['note'] + '\n\n'
+        else:
+            page += '**Contract status: unresolved.** ' + contract['note'] + '\n\n'
         page += 'Occurrences indicate how many times a field may appear within its parent object; a field may separately contain multiple values. '
         page += 'Value datatypes are declarations; [advanced constraints](../advanced/'+cap+'.md) retain the validated encodings and any broader schema acceptance.\n\n'
         caprows = []
@@ -417,13 +421,18 @@ def generate(root=ROOT):
         outputs[DEST / 'advanced' / (cap + '.md')] = advanced_page(docs, base, doc)
         missing = sum(not r['description'] for r in caprows)
         source_derived = sum(r['status'] == 'source-derived' for r in caprows)
+        contract = doc['x-doc-contract']
+        contract_accepted = contract.get('status') == 'accepted'
         coverage.append({'capability': cap, 'fields_discovered': len(caprows), 'fields_documented': len(caprows)-missing,
                          'missing_descriptions': missing, 'source_derived_fields': source_derived,
                          'unresolved_fields': sum(r['status'] in ('unresolved', 'semantic-hold') for r in caprows),
-                         'unresolved_contracts': 1, 'coverage_status': 'complete-field-descriptions' if missing == 0 else 'partial-field-descriptions',
-                         'runtime_contract_status': 'unresolved', 'generated_pages': 1})
-        gaps.append({'capability': cap, 'schema_pointer': base + '#/x-doc-contract', 'reason': 'unresolved native collection/evaluation contract',
-                     'proposed_wording': doc['x-doc-contract']['note'], 'status': 'semantic hold; no runtime claim'})
+                         'unresolved_contracts': 0 if contract_accepted else 1,
+                         'coverage_status': 'complete-field-descriptions' if missing == 0 else 'partial-field-descriptions',
+                         'runtime_contract_status': 'accepted_language_unqualified_runtime' if contract_accepted else 'unresolved',
+                         'generated_pages': 1})
+        if not contract_accepted:
+            gaps.append({'capability': cap, 'schema_pointer': base + '#/x-doc-contract', 'reason': 'unresolved native collection/evaluation contract',
+                         'proposed_wording': contract['note'], 'status': 'semantic hold; no runtime claim'})
     # Shared/core pages preserve schema hierarchy, references and exact pointers.
     for base, (doc, path) in sorted(docs.items()):
         if 'x-doc-capability' in doc:
@@ -508,7 +517,7 @@ def generate(root=ROOT):
     for c in coverage:
         platforms[c['capability'].split('.')[0]].append(c)
     for platform, caps in sorted(platforms.items()):
-        index += '## [' + platform + '](platforms/' + platform + '.md)\n\n' + ''.join(f'- [{c["capability"]}](capabilities/{c["capability"]}.md): {c["fields_documented"]}/{c["fields_discovered"]} field routes; native contract unresolved.\n' for c in caps) + '\n'
+        index += '## [' + platform + '](platforms/' + platform + '.md)\n\n' + ''.join(f'- [{c["capability"]}](capabilities/{c["capability"]}.md): {c["fields_documented"]}/{c["fields_discovered"]} field routes; see capability contract status.\n' for c in caps) + '\n'
         guide = '# ' + platform + ' capability reference\n\nProposed schema-derived documentation for this capability family. Collection and evaluation contracts remain subject to the status shown on each page.\n\n'
         guide += '| Capability | Documented field routes | Missing descriptions |\n| --- | ---: | ---: |\n'
         guide += ''.join(f'| [{c["capability"]}](../capabilities/{c["capability"]}.md) | {c["fields_documented"]}/{c["fields_discovered"]} | {c["missing_descriptions"]} |\n' for c in caps)

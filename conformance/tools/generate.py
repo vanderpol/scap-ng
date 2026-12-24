@@ -233,9 +233,28 @@ def build_assessment(mapping: dict[str, Any], selector_contracts: dict[str, Any]
         selector_names = list(native.get("selector_map", {}))
     selector_values = {name: selector_sample(capability, name, mapping, selector_contracts) for name in selector_names}
     object_fields = {name: predicate(selector_values[name]) for name in selector_names}
+    # Collection parameters are direct Object acquisition operands, unlike
+    # returned Item fields.  Keep their source shape (including SQL512's
+    # nullable database/query operands) in generated positive witnesses so
+    # every supported capability's conformance Assessment is itself valid.
+    collection_parameters = native.get("collection_parameters", {})
+    collection_values = {}
+    for name, parameter in collection_parameters.items():
+        if parameter.get("enum"):
+            collection_values[name] = parameter["enum"][0]
+        elif parameter.get("nullable") and name in {"database", "sql"}:
+            # Exercise a concrete query/database in the positive witness; the
+            # schema and focused tests separately preserve explicit null.
+            collection_values[name] = "fixture-database" if name == "database" else "SELECT 1 AS fixture_value"
+        else:
+            datatype = parameter.get("type") or ("record" if parameter.get("schema_ref") == "object_record" else "string")
+            collection_values[name] = sample_for(datatype)
+    object_fields.update(collection_values)
     state_fields = list(native.get("state_field_map", {}))
     field_types = {field: (datatypes.get(field) or ["string"])[0] for field in state_fields}
-    field_values = {field: selector_values[field] if field in selector_values else sample_for(field_types[field]) for field in state_fields}
+    field_values = {field: (collection_values[field] if field in collection_values else
+                            selector_values[field] if field in selector_values else
+                            sample_for(field_types[field])) for field in state_fields}
     test_name = f"{s}-test"[:64]
     body: dict[str, Any] = {
         "assessment": {
@@ -446,14 +465,24 @@ def build_multi_value_suite(mappings: list[dict[str, Any]], selector_contracts: 
         capability = mapping["capability"]; native = mapping.get("native", {}); datatypes = native.get("field_datatypes", {})
         state_fields = list(native.get("state_field_map", {})); field = next((f for f in state_fields if (datatypes.get(f) or ["string"])[0] != "record"), None)
         if field is None: continue
-        datatype = (datatypes.get(field) or ["string"])[0]; value = selector_sample(capability, field, mapping, selector_contracts) if field in native.get("selector_map", {}) else sample_for(datatype)
+        datatype = (datatypes.get(field) or ["string"])[0]; value = selector_sample(capability, field, mapping, selector_contracts) if field in native.get("selector_map", {}) else (native.get("collection_parameters", {}).get(field, {}).get("enum") or [sample_for(datatype)])[0]
         test_name = f"multi-value-{slug(capability)}-test"[:64]
         test = {"test_title": f"{capability} value_match every multi-value witness", "capability": capability, "require": {"item_requirement": {"items_found": "one_or_more", "items_satisfying": "every"}, "field_requirement": {"values_found": "one_or_more", "values_matching": "every"}, "fields": {field: {"value_match": "every", "equals": [value, value]}}}}
         if capability != "independent.unknown": test["reported_elements"] = "all"
         if native.get("test_source", {}).get("kind") == "variable":
             var = f"multi-value-{slug(capability)}-variable"[:64]; variables[var] = {"kind": "constant", "expression": {"literal": {"datatype": datatype, "value": [value, value]}}}; test["variable"] = var
         elif native.get("test_source", {}).get("kind") != "none":
-            selector_names = list(native.get("object_selector_alternatives", [[]])[0]) if native.get("object_selector_alternatives") else list(native.get("selector_map", {})); test["object"] = {"capability": capability, **{name: predicate(selector_sample(capability, name, mapping, selector_contracts)) for name in selector_names}}
+            selector_names = list(native.get("object_selector_alternatives", [[]])[0]) if native.get("object_selector_alternatives") else list(native.get("selector_map", {}))
+            object_values = {name: predicate(selector_sample(capability, name, mapping, selector_contracts)) for name in selector_names}
+            for name, parameter in native.get("collection_parameters", {}).items():
+                if parameter.get("enum"):
+                    object_values[name] = parameter["enum"][0]
+                elif parameter.get("nullable") and name in {"database", "sql"}:
+                    object_values[name] = "fixture-database" if name == "database" else "SELECT 1 AS fixture_value"
+                else:
+                    datatype = parameter.get("type") or ("record" if parameter.get("schema_ref") == "object_record" else "string")
+                    object_values[name] = sample_for(datatype)
+            test["object"] = {"capability": capability, **object_values}
         tests[test_name] = test; outcomes[test_name] = "true"; expected[capability] = {"outcome": "true", "field": field, "datatype": datatype, "values": [value, value], "reason": "Both deterministic values satisfy value_match: every."}
     assessment = {"assessment": {"id": "conformance-core-multi-values", "version": 1, "assessment_title": "SCAP-NG 0.4.1 multi-value field matching", "mode": "automated", "class": "miscellaneous", "specification": {"id": "scap-ng.pre-alpha.assessment", "version": "0.4.1"}, "variables": variables, "tests": tests, "evaluate": {"and": [{"test": name} for name in tests]}}}
     fixture = {"format": "scap-ng-conformance-evidence-0.1", "schema_version": "0.4.1", "case_id": "core-multi-values", "clock": {"now_utc": "2026-01-01T00:00:00Z", "timezone": "UTC", "locale": "C", "ordering": "document"}, "test_outcomes": outcomes}

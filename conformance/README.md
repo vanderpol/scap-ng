@@ -36,11 +36,11 @@ links the source inventories to the fixture ledgers, and the
 [remaining-gap report](GAP-MATRIX.md) summarizes the counts and open cases.
 
 The current mainline-rebased inventory is pinned to schema commit
-`68f030c4ae728604b9969175cfa62171dccc771e` and contains 105 capability
+`c97a477d4f12214e1f0bc290ed6a5573edde4913` and contains 105 capability
 mappings (101 supported, 4 experimental), 36 root schemas, 147 JSON resources,
-702 schema references, 143 enum nodes and 11,346 constraint nodes. The schema
+736 schema references, 143 enum nodes and 11,468 constraint nodes. The schema
 family SHA-256 is
-`04bffe4d5eefd7a2f6b01ae46ee999a0235621913437f7bb045f22bc8433c58a`. The exact
+`934e5e560bb2ab70561732924a0138620280956340a63b6bb719fc632c86a5c4`. The exact
 SHA-256 is in both generated receipts; do not edit the version label without
 regenerating the complete pack.
 
