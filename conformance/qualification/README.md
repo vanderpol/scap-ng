@@ -1,8 +1,8 @@
 # Issue #87 qualification checkpoint
 
 The canonical baseline is `58918a32bfa241dcafb16eecfed5931dad076100`. The
-single active schema is 0.4.1 at `68f030c4ae728604b9969175cfa62171dccc771e`,
-with family SHA-256 `04bffe4d5eefd7a2f6b01ae46ee999a0235621913437f7bb045f22bc8433c58a`.
+single active schema is 0.4.1 at `c97a477d4f12214e1f0bc290ed6a5573edde4913`,
+with family SHA-256 `934e5e560bb2ab70561732924a0138620280956340a63b6bb719fc632c86a5c4`.
 
 | Metric | Baseline | With canonical supplement |
 | --- | ---: | ---: |

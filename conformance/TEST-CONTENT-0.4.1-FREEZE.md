@@ -10,12 +10,12 @@ RI #196 execution boundary.
 | Artifact | Value |
 |---|---|
 | Schema version | `0.4.1` |
-| Canonical schema commit | `68f030c4ae728604b9969175cfa62171dccc771e` |
-| Schema-family SHA-256 | `04bffe4d5eefd7a2f6b01ae46ee999a0235621913437f7bb045f22bc8433c58a` |
-| `conformance/manifest.json` SHA-256 | `8725ac9b195435246b5a2d7aab4e0b86f42a11fe4c9f0fb4f5eed518c5368f3b` |
-| `conformance/schema-coverage.json` SHA-256 | `9690d58f4feb882e7e240947f4c5e248741c820c6e414affba0c9f8049f0056b` |
-| `conformance/coverage-audit.json` SHA-256 | `4eb6fc035c76b0a377aea8fe8bad7219bc999007a583a99f6238697c45b201ef` |
-| RI handoff SHA-256 | `c91c6e6360299ea78761976b22d29e6462575bc1fa3b6eb3be4c9aca39a4b991` |
+| Canonical schema commit | `c97a477d4f12214e1f0bc290ed6a5573edde4913` |
+| Schema-family SHA-256 | `934e5e560bb2ab70561732924a0138620280956340a63b6bb719fc632c86a5c4` |
+| `conformance/manifest.json` SHA-256 | `5f85662d81f51f85d589fc70474870332fd97851ac7985618bca092819ccb9b6` |
+| `conformance/schema-coverage.json` SHA-256 | `faacbbb794a1049918fbfdb80c6012ab7d151fa57d11bc2e0d9f66f42e763334` |
+| `conformance/coverage-audit.json` SHA-256 | `d4b33feb141aea1f2ee522ad284959b8ec52199312919f1ec8a924980c10d9b8` |
+| RI handoff SHA-256 | `ffb6428e9b7d9625686fb62b8802fb132aabf800bd44e96bf1f442c43728d7a7` |
 | Editor metadata pack | 238 resources; manifest SHA-256 `9a531bcaaf6555b50689f4ceee06fb604c7013b3ee0b544b3af9e6b9dc7ac6e1` |
 
 The generator was rerun from the checked-out schema and was byte-identical.
@@ -36,7 +36,7 @@ used as proof of witness execution.
 | Variable/Input interactions | aliases, ordered duplicate values, required/absent/empty/over-cardinality/out-of-range Input | portable authoring/oracle witnesses; collector and graph execution unqualified |
 | Set/Filter | include/exclude, union/intersection/difference, one-operand and nested Set, logical predicate, empty collected population | portable native witness; collector/status propagation unqualified |
 | Exceptional outcomes | FALSE, UNKNOWN, ERROR, NOT_APPLICABLE, NOT_EVALUATED, disabled/profile | explicit typed fixtures and expected reasons; precedence/runtime unqualified |
-| Enum/constraint authoring | 143 enum nodes, 11,364 constraint nodes inventoried; invalid authoring vectors reject representative boundaries | complete inventory; not a claim that every constraint combination is runtime-executed |
+| Enum/constraint authoring | 143 enum nodes, 11,468 constraint nodes inventoried; invalid authoring vectors reject representative boundaries | complete inventory; not a claim that every constraint combination is runtime-executed |
 | Semantic-validator rules | 180 total: 60 semantic, 19 structural, 4 authoring-rejected, 81 source-only/native-equivalence, 16 RI not-run | every rule has an explicit disposition; no silent completion |
 | Deterministic replay | 840 expanded capability vectors, 104 multi-value cases, fixed clock/locale/order and hashes | reproducible portable corpus |
 | Editor consumption | Exact d1ab pack; 158 corpus Assessment files opened/modelled, 152 active and 6 ESX excluded | source-preservation qualification; no scanner claim |
