@@ -4,7 +4,7 @@ Proposed documentation; frozen 0.4.1 validation is unchanged.
 
 The sql512 test is used to check information stored in a database.
 
-**Contract status: unresolved.** Native collection boundaries, field multiplicity, missing values and error propagation are not established by field descriptions. Legacy source documentation is not a native execution contract.
+**Contract status: accepted in SCAP-NG 0.4.1.** OVAL 5.12.3 sql512 is an accepted SCAP-NG 0.4.1 Test. The native Object requires engine, version, instance, database, and sql; explicit null database/sql preserve the source xsi:nil instance/query semantics; result remains a structured record. Acquisition status and missing/error propagation use the shared collection and result contracts, and native runtime qualification remains a separate consumer gate.
 
 Occurrences indicate how many times a field may appear within its parent object; a field may separately contain multiple values. Value datatypes are declarations; [advanced constraints](../advanced/independent.sql.md) retain the validated encodings and any broader schema acceptance.
 

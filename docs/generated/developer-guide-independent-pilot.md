@@ -189,7 +189,7 @@ Illustrative schema fixture only; no host collection or scanner conformance is a
 [Shared variables, evaluation and status definitions](developer-guide-contract-model.md). Acquisition and complete missing/error mappings remain unresolved.
 
 
-No dedicated selector overlay is recorded; consult the shared schema and mapping separately.
+Closed Object overlay: [native-selector.schema.json](../../schema/native-selector.schema.json). Additional declared properties: [`database`](../../schema/native-selector.schema.json), [`engine`](../../schema/native-selector.schema.json), [`filters`](../../schema/native-selector.schema.json), [`instance`](../../schema/native-selector.schema.json), [`set`](../../schema/capability-common.schema.json#/$defs/set_expression), [`sql`](../../schema/native-selector.schema.json), [`version`](../../schema/native-selector.schema.json). Presence here does not assert a complete runtime contract.
 
 ### Collection parameters
 

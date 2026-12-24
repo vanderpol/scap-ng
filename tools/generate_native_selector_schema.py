@@ -76,13 +76,29 @@ def object_schema(capability, selectors, mapping):
             parameter_schema['type'] = 'number'
         if parameter.get('enum'):
             parameter_schema['enum'] = parameter['enum']
-        if parameter.get('allow_variable'):
+        if parameter.get('nullable'):
+            parameter_schema['type'] = [parameter['type'], 'null']
+        if parameter.get('operators'):
+            # SQL512 collection operands are authored with native selector
+            # predicates (for example version.matches_regex) but retain a
+            # literal form for direct acquisition. Restrict the predicate
+            # vocabulary per the canonical mapping rather than admitting the
+            # generic comparison universe.
+            predicate_contract = {
+                'operators': parameter['operators'],
+                'value_types': [parameter['type']],
+                'notes': parameter.get('description', 'Reviewed collection-parameter predicate.'),
+            }
+            predicate = selector_predicate(predicate_contract, parameter.get('enum'))
+            parameter_schema = {'oneOf': [parameter_schema, predicate]}
+        elif parameter.get('allow_variable'):
             parameter_schema = {'oneOf': [
                 parameter_schema,
                 {'$ref': 'capability-common.schema.json#/$defs/variable_reference'},
                 {'$ref': 'capability-common.schema.json#/$defs/input_reference'},
             ]}
         props[field] = parameter_schema
+    required = list(mapping.get('native', {}).get('schema_required_parameters', []))
     # File selectors are acquisition keys, not the whole Object grammar. The
     # converter materializes OVAL FileBehaviors' effective filesystem scope
     # and, when requested, explicit traversal. Keep those source-equivalent
@@ -107,6 +123,27 @@ def object_schema(capability, selectors, mapping):
     all_of = [
         {'$ref': 'capability-common.schema.json#/$defs/inline_object'},
     ]
+    # OVAL ObjectType permits a Set in place of the capability-specific
+    # acquisition sequence.  A closed SQL512 overlay must preserve that
+    # source choice: a Set Object has no direct engine/version/... operands,
+    # while a leaf Object has all five required operands.  Do not make the
+    # required leaf parameters mandatory on the Set branch or silently admit
+    # a mixed Set/leaf form that OVAL rejects.
+    if required:
+        all_of.append({
+            'oneOf': [
+                {
+                    'required': ['set'],
+                    'not': {'anyOf': [
+                        {'required': [field]} for field in required
+                    ]},
+                },
+                {
+                    'required': required,
+                    'not': {'required': ['set']},
+                },
+            ],
+        })
     # OVAL's NTUSER and effective-rights Schematron forbids max_depth and
     # recurse_direction with pattern-key selectors.  Native hierarchy
     # traversal is the typed representation of those two controls, so encode
@@ -156,6 +193,19 @@ def build():
     unknown_capabilities = set(resolved) - supported
     if unknown_capabilities:
         raise SystemExit('resolved contracts reference unknown mappings: ' + repr(sorted(unknown_capabilities)))
+    # Collection parameters are direct acquisition operands, not selector
+    # predicates. Their reviewed contract still must match the mapping so a
+    # capability cannot become active through an unreviewed shape.
+    for capability, contract in resolved.items():
+        mapping_parameters = mappings[capability].get('native', {}).get('collection_parameters', {})
+        for field, expected in contract.get('collection_parameters', {}).items():
+            actual = mapping_parameters.get(field)
+            if actual is None:
+                raise SystemExit(f'{capability}.{field}: reviewed collection parameter is absent from mapping')
+            if expected.get('type') != actual.get('type'):
+                raise SystemExit(f'{capability}.{field}: reviewed type does not match mapping')
+            if bool(expected.get('nullable')) != bool(actual.get('nullable')):
+                raise SystemExit(f'{capability}.{field}: reviewed nullability does not match mapping')
     native_tokens = set(source['operator_vocabulary']['native_tokens'])
     defs = {}
     objects = {}
@@ -195,7 +245,12 @@ def build():
                 'nullable': selected.get(field, {}).get('nullable', field in native.get('nullable_selectors', [])) if field in selected else field in native.get('nullable_selectors', []),
                 'reason': notes,
             })
-        if selected:
+        # Direct collection-parameter-only capabilities (for example OVAL
+        # sql512) have no selector predicates, but still require a closed
+        # capability-specific Object schema. Do not leave them on the generic
+        # additionalProperties path merely because their acquisition operands
+        # are not comparison selectors.
+        if selected or (capability in resolved and mapping.get('native', {}).get('collection_parameters')):
             local_defs, obj = object_schema(capability, selected, mapping)
             defs.update(local_defs)
             objects[f'{capability.replace(".", "_")}_object'] = obj

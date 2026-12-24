@@ -233,9 +233,27 @@ def build_assessment(mapping: dict[str, Any], selector_contracts: dict[str, Any]
         selector_names = list(native.get("selector_map", {}))
     selector_values = {name: selector_sample(capability, name, mapping, selector_contracts) for name in selector_names}
     object_fields = {name: predicate(selector_values[name]) for name in selector_names}
+    # Collection parameters are direct Object acquisition operands, unlike
+    # returned Item fields.  Keep their source shape (including SQL512's
+    # nullable database/query operands) in generated positive witnesses so
+    # every supported capability's conformance Assessment is itself valid.
+    collection_parameters = native.get("collection_parameters", {})
+    collection_values = {}
+    for name, parameter in collection_parameters.items():
+        if parameter.get("enum"):
+            collection_values[name] = parameter["enum"][0]
+        elif parameter.get("nullable") and name in {"database", "sql"}:
+            # Exercise a concrete query/database in the positive witness; the
+            # schema and focused tests separately preserve explicit null.
+            collection_values[name] = "fixture-database" if name == "database" else "SELECT 1 AS fixture_value"
+        else:
+            collection_values[name] = sample_for(parameter.get("type"))
+    object_fields.update(collection_values)
     state_fields = list(native.get("state_field_map", {}))
     field_types = {field: (datatypes.get(field) or ["string"])[0] for field in state_fields}
-    field_values = {field: selector_values[field] if field in selector_values else sample_for(field_types[field]) for field in state_fields}
+    field_values = {field: (collection_values[field] if field in collection_values else
+                            selector_values[field] if field in selector_values else
+                            sample_for(field_types[field])) for field in state_fields}
     test_name = f"{s}-test"[:64]
     body: dict[str, Any] = {
         "assessment": {

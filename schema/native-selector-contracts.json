@@ -70,6 +70,30 @@
         }
       }
     },
+    "independent.sql": {
+      "selectors": {},
+      "collection_parameters": {
+        "engine": {
+          "type": "string",
+          "enum_source": "native.collection_parameters.engine"
+        },
+        "version": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "string"
+        },
+        "database": {
+          "type": "string",
+          "nullable": true
+        },
+        "sql": {
+          "type": "string",
+          "nullable": true
+        }
+      },
+      "notes": "OVAL 5.12.3 sql512 is an accepted 0.4.1 native test. Collection parameters are direct acquisition operands; version is reported exactly as provided by the DBMS and is selected with authored predicates, without implied product-year normalization."
+    },
     "linux.partition": {
       "selectors": {
         "mount_point": {
@@ -676,6 +700,19 @@
       "ambiguities": [
         "Account/service lookup case behavior is capability/provider context; no universal case switch is introduced.",
         "Native selectors constrain only object identity. State fields, collection errors, and platform-specific lookup behavior remain outside this grammar batch."
+      ]
+    },
+    {
+      "id": "sql512-accepted-041",
+      "priority_basis": "Owner-approved promotion of the OVAL 5.12.3 sql512 test into active SCAP-NG 0.4.1.",
+      "resolved_capabilities": [
+        "independent.sql"
+      ],
+      "selector_count": 0,
+      "source_definition_pin": "OVAL-Community/OVAL@2f140ee5c5dd1ed9606fcd5afc301f6baeb48706 independent-definitions-schema.xsd sql512_test/sql512_object/sql512_state/sql512_item.",
+      "ambiguities": [
+        "The DBMS-provided version string is preserved exactly; source content must author product-version matching explicitly.",
+        "database and sql null retain xsi:nil existence/query semantics."
       ]
     }
   ]

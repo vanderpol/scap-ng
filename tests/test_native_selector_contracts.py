@@ -273,6 +273,45 @@ class NativeSelectorContractTests(unittest.TestCase):
                 self.assert_invalid(self.batch_document(
                     capability, {'unsupported_selector': {'equals': 'x'}}))
 
+    def test_sql512_active_object_accepts_direct_parameters_and_rejects_legacy_shapes(self):
+        valid = self.batch_document('independent.sql', {
+            'engine': 'sqlserver',
+            'version': {'matches_regex': '^16\\.'},
+            'instance': {'equals': 'SQLEXPRESS22'},
+            'database': None,
+            'sql': None,
+        })
+        self.assert_valid(valid)
+
+        query = deepcopy(valid)
+        query['assessment']['tests'][next(iter(query['assessment']['tests']))]['object']['sql'] = (
+            'SELECT name AS [legacy label] FROM sys.databases')
+        self.assert_valid(query)
+
+        set_object = self.batch_document('independent.sql', {
+            'set': {
+                'operator': 'union',
+                'operands': [
+                    {'object': 'sql-leaf-a-object', 'filters': []},
+                    {'object': 'sql-leaf-b-object', 'filters': []},
+                ],
+            },
+        })
+        self.assert_valid(set_object)
+
+        for invalid_object in (
+                {'engine': 'sqlserver', 'instance': 'SQLEXPRESS22', 'database': None, 'sql': None},
+                {'engine': 'invalid-engine', 'version': '16.0.1000.6', 'instance': 'SQLEXPRESS22'},
+                {'engine': 'sqlserver', 'version': '16.0.1000.6', 'instance': 'SQLEXPRESS22', 'database': 7},
+                {'engine': 'sqlserver', 'version': '16.0.1000.6', 'instance': 'SQLEXPRESS22', 'sql': {'equals': 'SELECT 1'}},
+                {'engine': 'sqlserver', 'version': '16.0.1000.6', 'instance': 'SQLEXPRESS22', 'collect': 'all'},
+                {'set': {'operator': 'union', 'operands': [{'object': 'sql-leaf-object', 'filters': []}]},
+                 'engine': 'sqlserver', 'version': '16.0.1000.6', 'instance': 'SQLEXPRESS22',
+                 'database': None, 'sql': None},
+        ):
+            with self.subTest(invalid_object=invalid_object):
+                self.assert_invalid(self.batch_document('independent.sql', invalid_object))
+
     def test_set_operands_and_collection_parameters_are_supported(self):
         set_document = self.batch_document('windows.fileeffectiverights', {
             'set': {
@@ -342,6 +381,8 @@ class NativeSelectorContractTests(unittest.TestCase):
              'actual_selector_count': 15, 'reconciled': True},
             {'id': 'unix-and-windows-02', 'declared_selector_count': 9,
              'actual_selector_count': 9, 'reconciled': True},
+            {'id': 'sql512-accepted-041', 'declared_selector_count': 0,
+             'actual_selector_count': 0, 'reconciled': True},
         ])
         self.assertGreater(audit['unresolved_count'], 0,
                            'ambiguous mappings must remain visibly unresolved')

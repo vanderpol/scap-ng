@@ -3688,6 +3688,543 @@
       ],
       "description": "OVAL 5.12.3 service_object.service_name is an EntityObjectStringType. Preserve all five source string operations; SCM service-name identity and display-name fields remain separate, and the documented Windows SCM case behavior is not a global selector switch."
     },
+    "independent_sql_object": {
+      "oneOf": [
+        {
+          "$ref": "capability-common.schema.json#/$defs/object_reference"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "capability": {
+              "type": "string",
+              "minLength": 1
+            },
+            "filters": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "capability-common.schema.json#/$defs/state_filter"
+              }
+            },
+            "set": {
+              "$ref": "capability-common.schema.json#/$defs/set_expression"
+            },
+            "engine": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "access",
+                    "aurora",
+                    "azuresql",
+                    "crunchypostgres",
+                    "derby",
+                    "db2",
+                    "cache",
+                    "firebird",
+                    "firstsql",
+                    "foxpro",
+                    "informix",
+                    "ingres",
+                    "interbase",
+                    "lightbase",
+                    "mariadb",
+                    "maxdb",
+                    "monetdb",
+                    "mimer",
+                    "mysql",
+                    "oracle",
+                    "paradox",
+                    "pervasive",
+                    "postgre",
+                    "sqlbase",
+                    "sqlite",
+                    "sqlserver",
+                    "sybase"
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "assessment-language.schema.json#/$defs/object_selector_predicate"
+                    },
+                    {
+                      "propertyNames": {
+                        "enum": [
+                          "datatype",
+                          "value_match",
+                          "redact_result",
+                          "equals"
+                        ]
+                      }
+                    },
+                    {
+                      "properties": {
+                        "datatype": {
+                          "type": "string",
+                          "const": "string"
+                        },
+                        "value_match": {
+                          "$ref": "assessment-language.schema.json#/$defs/cardinality"
+                        },
+                        "redact_result": {
+                          "const": true
+                        },
+                        "equals": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "access",
+                                "aurora",
+                                "azuresql",
+                                "crunchypostgres",
+                                "derby",
+                                "db2",
+                                "cache",
+                                "firebird",
+                                "firstsql",
+                                "foxpro",
+                                "informix",
+                                "ingres",
+                                "interbase",
+                                "lightbase",
+                                "mariadb",
+                                "maxdb",
+                                "monetdb",
+                                "mimer",
+                                "mysql",
+                                "oracle",
+                                "paradox",
+                                "pervasive",
+                                "postgre",
+                                "sqlbase",
+                                "sqlite",
+                                "sqlserver",
+                                "sybase"
+                              ]
+                            },
+                            {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "access",
+                                  "aurora",
+                                  "azuresql",
+                                  "crunchypostgres",
+                                  "derby",
+                                  "db2",
+                                  "cache",
+                                  "firebird",
+                                  "firstsql",
+                                  "foxpro",
+                                  "informix",
+                                  "ingres",
+                                  "interbase",
+                                  "lightbase",
+                                  "mariadb",
+                                  "maxdb",
+                                  "monetdb",
+                                  "mimer",
+                                  "mysql",
+                                  "oracle",
+                                  "paradox",
+                                  "pervasive",
+                                  "postgre",
+                                  "sqlbase",
+                                  "sqlite",
+                                  "sqlserver",
+                                  "sybase"
+                                ]
+                              }
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/variable_reference"
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/input_reference"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Database engine. NG uses the complete collected-Item vocabulary so every engine remains filterable."
+                }
+              ]
+            },
+            "version": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "assessment-language.schema.json#/$defs/object_selector_predicate"
+                    },
+                    {
+                      "propertyNames": {
+                        "enum": [
+                          "datatype",
+                          "value_match",
+                          "redact_result",
+                          "equals",
+                          "matches_regex"
+                        ]
+                      }
+                    },
+                    {
+                      "properties": {
+                        "datatype": {
+                          "type": "string",
+                          "const": "string"
+                        },
+                        "value_match": {
+                          "$ref": "assessment-language.schema.json#/$defs/cardinality"
+                        },
+                        "redact_result": {
+                          "const": true
+                        },
+                        "equals": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/variable_reference"
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/input_reference"
+                            }
+                          ]
+                        },
+                        "matches_regex": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/variable_reference"
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/input_reference"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Database engine/version selector."
+                }
+              ]
+            },
+            "instance": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "assessment-language.schema.json#/$defs/object_selector_predicate"
+                    },
+                    {
+                      "propertyNames": {
+                        "enum": [
+                          "datatype",
+                          "value_match",
+                          "redact_result",
+                          "equals",
+                          "matches_regex"
+                        ]
+                      }
+                    },
+                    {
+                      "properties": {
+                        "datatype": {
+                          "type": "string",
+                          "const": "string"
+                        },
+                        "value_match": {
+                          "$ref": "assessment-language.schema.json#/$defs/cardinality"
+                        },
+                        "redact_result": {
+                          "const": true
+                        },
+                        "equals": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/variable_reference"
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/input_reference"
+                            }
+                          ]
+                        },
+                        "matches_regex": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/variable_reference"
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/input_reference"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Database instance identifier."
+                }
+              ]
+            },
+            "database": {
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "assessment-language.schema.json#/$defs/object_selector_predicate"
+                    },
+                    {
+                      "propertyNames": {
+                        "enum": [
+                          "datatype",
+                          "value_match",
+                          "redact_result",
+                          "equals",
+                          "matches_regex"
+                        ]
+                      }
+                    },
+                    {
+                      "properties": {
+                        "datatype": {
+                          "type": "string",
+                          "const": "string"
+                        },
+                        "value_match": {
+                          "$ref": "assessment-language.schema.json#/$defs/cardinality"
+                        },
+                        "redact_result": {
+                          "const": true
+                        },
+                        "equals": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/variable_reference"
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/input_reference"
+                            }
+                          ]
+                        },
+                        "matches_regex": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/variable_reference"
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/input_reference"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Database/catalog name; null preserves source xsi:nil semantics."
+                }
+              ]
+            },
+            "sql": {
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                {
+                  "allOf": [
+                    {
+                      "$ref": "assessment-language.schema.json#/$defs/object_selector_predicate"
+                    },
+                    {
+                      "propertyNames": {
+                        "enum": [
+                          "datatype",
+                          "value_match",
+                          "redact_result",
+                          "equals"
+                        ]
+                      }
+                    },
+                    {
+                      "properties": {
+                        "datatype": {
+                          "type": "string",
+                          "const": "string"
+                        },
+                        "value_match": {
+                          "$ref": "assessment-language.schema.json#/$defs/cardinality"
+                        },
+                        "redact_result": {
+                          "const": true
+                        },
+                        "equals": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/variable_reference"
+                            },
+                            {
+                              "$ref": "capability-common.schema.json#/$defs/input_reference"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "description": "SQL statement; null preserves source xsi:nil semantics."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "$ref": "capability-common.schema.json#/$defs/inline_object"
+            },
+            {
+              "oneOf": [
+                {
+                  "required": [
+                    "set"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "engine"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "version"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "instance"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "database"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "sql"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "engine",
+                    "version",
+                    "instance",
+                    "database",
+                    "sql"
+                  ],
+                  "not": {
+                    "required": [
+                      "set"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "independent.sql inline Object with reviewed native selector constraints."
+        }
+      ],
+      "title": "independent.sql Object"
+    },
     "linux_dpkginfo_object": {
       "oneOf": [
         {

@@ -119,6 +119,21 @@ class Examples:
                 ('63a61b3eb0ca95790721699f5e63b6f5a16b146660b9545a437519b508351db5',
                  '04bffe4d5eefd7a2f6b01ae46ee999a0235621913437f7bb045f22bc8433c58a'):
                     '0.4.1 nondeprecated OVAL Variable function admission',
+                ('04bffe4d5eefd7a2f6b01ae46ee999a0235621913437f7bb045f22bc8433c58a',
+                 '934e5e560bb2ab70561732924a0138620280956340a63b6bb719fc632c86a5c4'):
+                    '0.4.1 sql512 native Test admission',
+                ('dc650646a24e727e68de242027cca3058683accc531f07bf6ace217609755b24',
+                 '934e5e560bb2ab70561732924a0138620280956340a63b6bb719fc632c86a5c4'):
+                    '0.4.1 sql512 native Test admission',
+                ('ef009d2b6fb4596476b0dbbd219285409a875988da16ef2cb6acb49d14dbd260',
+                 '934e5e560bb2ab70561732924a0138620280956340a63b6bb719fc632c86a5c4'):
+                    '0.4.1 sql512 native Test admission',
+                ('5d3b7f9507318c5ca2e85009fd8bc284d906d357b58cd278219c84f9481536a1',
+                 '934e5e560bb2ab70561732924a0138620280956340a63b6bb719fc632c86a5c4'):
+                    '0.4.1 sql512 native Test admission',
+                ('63a61b3eb0ca95790721699f5e63b6f5a16b146660b9545a437519b508351db5',
+                 '934e5e560bb2ab70561732924a0138620280956340a63b6bb719fc632c86a5c4'):
+                    '0.4.1 sql512 native Test admission',
             }
             if (historical_digest, active_digest) not in reviewed_amendments:
                 raise ValueError('Example schema family differs from immutable pin')
